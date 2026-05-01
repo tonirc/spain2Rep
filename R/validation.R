@@ -1,0 +1,71 @@
+#' @keywords internal
+rep_validate_year <- function(year) {
+  if (is.null(year)) {
+    return(NULL)
+  }
+
+  if (!is.numeric(year) || length(year) != 1L || is.na(year)) {
+    cli::cli_abort("{.arg year} must be a single numeric value.")
+  }
+
+  year <- as.integer(year)
+  available <- rep_available_years()
+
+  if (!year %in% available) {
+    cli::cli_abort(c(
+      "Year is not available.",
+      "x" = "Requested year: {year}.",
+      "i" = "Available years: {paste(available, collapse = ', ')}."
+    ))
+  }
+
+  year
+}
+
+#' @keywords internal
+rep_validate_district_region <- function(data, district = NULL, region = NULL) {
+  rep_assert_scalar_character(district, "district")
+  rep_assert_scalar_character(region, "region")
+
+  district_values <- unique(stats::na.omit(data$district))
+  region_values <- unique(stats::na.omit(data$region))
+
+  if (!is.null(district) && !district %in% district_values) {
+    cli::cli_abort(c(
+      "Unknown district.",
+      "x" = "{district} is not present in the data.",
+      "i" = "Use one of: {paste(head(sort(district_values), 12), collapse = ', ')} ..."
+    ))
+  }
+
+  if (!is.null(region) && !region %in% region_values) {
+    cli::cli_abort(c(
+      "Unknown region.",
+      "x" = "{region} is not present in the data.",
+      "i" = "Use one of: {paste(sort(region_values), collapse = ', ')}"
+    ))
+  }
+
+  if (!is.null(district) && !is.null(region)) {
+    valid_pairs <- dplyr::distinct(
+      sf::st_drop_geometry(data),
+      district,
+      region
+    )
+
+    pair_ok <- any(
+      !is.na(valid_pairs$district) &
+        !is.na(valid_pairs$region) &
+        valid_pairs$district == district &
+        valid_pairs$region == region
+    )
+
+    if (!pair_ok) {
+      cli::cli_abort(
+        "District {.val {district}} does not belong to region {.val {region}}."
+      )
+    }
+  }
+
+  invisible(TRUE)
+}

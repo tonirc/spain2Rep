@@ -1,0 +1,26 @@
+Package: spain2Rep
+Title: Access Electoral Atlas Data for the Spanish Second Republic
+Version: 0.0.1
+Authors@R: 
+    person(given = "Toni", family = "Rodon", email = "toni.rodon@upf.edu", role = c("aut", "cre"))
+Description: Programmatic access to electoral and contextual data from the
+    Electoral Atlas of the Spanish Second Republic (1931-1936), including
+    filtering helpers, spatial outputs, and plotting utilities.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends: 
+    R (>= 4.1.0)
+Imports:
+    cli,
+    dplyr,
+    ggplot2,
+    httr2,
+    sf,
+    tibble
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+URL: https://www.tonirodon.cat/second-republic-atlas/en/
+BugReports: https://github.com/tonirodon/spain2Rep/issues
