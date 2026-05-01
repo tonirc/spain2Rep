@@ -22,18 +22,21 @@ rep_validate_year <- function(year) {
   year
 }
 
+#' @importFrom dplyr distinct
+#' @importFrom sf st_drop_geometry
+#' @importFrom stats na.omit
 #' @keywords internal
 rep_validate_district_region <- function(data, district = NULL, region = NULL) {
   rep_assert_scalar_character(district, "district")
   rep_assert_scalar_character(region, "region")
 
   district_values <- unique(stats::na.omit(data$district))
-  region_values <- unique(stats::na.omit(data$region))
+  region_values   <- unique(stats::na.omit(data$region))
 
   if (!is.null(district) && !district %in% district_values) {
     cli::cli_abort(c(
       "Unknown district.",
-      "x" = "{district} is not present in the data.",
+      "x" = "{.val {district}} is not present in the data.",
       "i" = "Use one of: {paste(head(sort(district_values), 12), collapse = ', ')} ..."
     ))
   }
@@ -41,7 +44,7 @@ rep_validate_district_region <- function(data, district = NULL, region = NULL) {
   if (!is.null(region) && !region %in% region_values) {
     cli::cli_abort(c(
       "Unknown region.",
-      "x" = "{region} is not present in the data.",
+      "x" = "{.val {region}} is not present in the data.",
       "i" = "Use one of: {paste(sort(region_values), collapse = ', ')}"
     ))
   }

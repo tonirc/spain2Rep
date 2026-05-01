@@ -29,22 +29,7 @@ https://www.tonirodon.cat/second-republic-atlas/en/
 
 ```r
 # install.packages("pak")
-pak::pak("tonirodon/spain2Rep")
-```
-
-## Data Source Path
-
-During this initial architecture stage, data are expected in one of these locations:
-
-1. `Sys.getenv("SPAIN2REP_DATA_DIR")`
-2. `getOption("spain2Rep.data_dir")`
-3. `../Website/data` relative to package root
-4. `inst/extdata` inside the package
-
-Set the option explicitly for reproducibility:
-
-```r
-options(spain2Rep.data_dir = "/absolute/path/to/Website/data")
+pak::pak("tonirc/spain2Rep")
 ```
 
 ## Quick Example

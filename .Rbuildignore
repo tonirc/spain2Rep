@@ -1,3 +1,6 @@
-^claude\\.md$
+^claude\.md$
 ^data-raw$
+^images$
+^LICENSE\.md$
 ^\.DS_Store$
+^\.claude$
