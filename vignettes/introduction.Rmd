@@ -1,0 +1,242 @@
+---
+title: "Getting started with spain2Rep"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with spain2Rep}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment  = "#>",
+  fig.width  = 7,
+  fig.height = 4.5,
+  out.width  = "100%"
+)
+```
+
+`spain2Rep` provides programmatic access to electoral and contextual data from the
+[Electoral Atlas of the Spanish Second Republic](https://www.tonirodon.cat/second-republic-atlas/en/)
+(1931–1936). The package is designed to be simple: one main function to load and
+filter data, and one plotting function for quick maps.
+
+## Installation
+
+```{r install, eval = FALSE}
+# Install from GitHub (until CRAN submission)
+# remotes::install_github("tonirodon/spain2Rep")
+library(spain2Rep)
+library(dplyr)
+library(ggplot2)
+```
+
+```{r load-silent, include = FALSE}
+library(spain2Rep)
+library(dplyr)
+library(ggplot2)
+```
+
+## What data is available?
+
+Before loading any data, inspect what years, districts, and regions the
+package currently covers:
+
+```{r metadata}
+meta <- rep_metadata()
+meta$available_years
+meta$regions
+```
+
+## Loading data
+
+### Full dataset
+
+`rep_data()` with no arguments returns all available data as a tibble:
+
+```{r full}
+data <- rep_data()
+glimpse(data)
+```
+
+The object has one row per municipality. Key columns include:
+
+| Column | Description |
+|---|---|
+| `cod_muni` | INE municipality code |
+| `mun` | Municipality name |
+| `district` | Electoral circumscription |
+| `region` | Autonomous community |
+| `turnout_real` | Observed turnout (0–1) |
+| `pct_combined_left_coalition` | Left-coalition vote share (0–1) |
+| `pct_combined_right_coalition` | Right-coalition vote share (0–1) |
+| `first_platform` | Coalition with the highest vote share |
+
+### Filtering by year
+
+```{r year}
+data_1936 <- rep_data(year = 1936)
+nrow(data_1936)
+```
+
+With the 1936 data in hand, we can look at the distribution of turnout across
+all municipalities. Note that turnout is missing for municipalities where
+electoral records have not yet been recovered.
+
+```{r histogram, fig.height = 4}
+ggplot(data_1936, aes(x = turnout_real)) +
+  geom_histogram(bins = 40, fill = "steelblue", colour = "white", na.rm = TRUE) +
+  labs(
+    x     = "Turnout",
+    y     = "Number of municipalities",
+    title = "Turnout distribution across municipalities, 1936"
+  ) +
+  theme_minimal()
+```
+
+### Filtering by district
+
+```{r district}
+barcelona <- rep_data(district = "Barcelona_capital")
+select(barcelona, mun, turnout_real,
+       pct_combined_left_coalition, pct_combined_right_coalition,
+       first_platform)
+```
+
+The `Barcelona_capital` district comprised four municipalities. We can compare
+the vote shares of the two main coalitions side by side:
+
+```{r district-plot, fig.height = 3.5}
+barcelona_long <- bind_rows(
+  mutate(barcelona, coalition = "Left",  pct = pct_combined_left_coalition),
+  mutate(barcelona, coalition = "Right", pct = pct_combined_right_coalition)
+)
+
+ggplot(barcelona_long, aes(x = reorder(mun, pct), y = pct, fill = coalition)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = c(Left = "#d73027", Right = "#4575b4")) +
+  scale_y_continuous(labels = function(x) paste0(round(x), "%")) +
+  coord_flip() +
+  labs(
+    x     = NULL,
+    y     = "Vote share",
+    fill  = NULL,
+    title = "Coalition vote shares in the Barcelona capital district, 1936"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "top")
+```
+
+### Filtering by autonomous community
+
+```{r region}
+catalonia <- rep_data(region = "Cataluña")
+nrow(catalonia)
+count(catalonia, first_platform)
+```
+
+### Pipe-friendly workflows
+
+`rep_data()` returns a standard tibble, so it integrates naturally with
+`dplyr` and the native pipe:
+
+```{r pipe}
+rep_data(year = 1936) |>
+  filter(turnout_real > 0.75) |>
+  select(mun, district, region, turnout_real) |>
+  arrange(desc(turnout_real)) |>
+  head(10)
+```
+
+## Geographic validation
+
+If you supply an inconsistent district–region pair, the package raises an
+informative error:
+
+```{r validation, error = TRUE}
+rep_data(district = "Sevilla_capital", region = "Cataluña")
+```
+
+## Spatial data and maps
+
+Set `geometry = TRUE` to receive an `sf` object with municipal polygons already
+joined to the electoral data — no manual shapefile loading required.
+
+```{r spatial}
+map_data <- rep_data(year = 1936, geometry = TRUE)
+class(map_data)
+dim(map_data)   # rows = municipalities, cols = variables + geometry
+```
+
+Pass the `sf` object directly to `rep_plot()` for a publication-ready choropleth.
+Here we map left-coalition vote share across all municipalities:
+
+```{r map-left, fig.height = 6}
+rep_plot(
+  map_data,
+  variable = "pct_combined_left_coalition",
+  title    = "Left-coalition vote share, 1936"
+)
+```
+
+We can also map `first_platform` — the coalition that came first in each
+municipality — to see the geographic divide at a glance:
+
+```{r map-winner, fig.height = 6}
+rep_plot(
+  map_data,
+  variable = "first_platform",
+  title    = "Winning coalition by municipality, 1936"
+) +
+  scale_fill_manual(
+    values = c(
+      left_coalition      = "#c0392b",
+      right_coalition     = "#2980b9",
+      centrist_platforms  = "#e67e22",
+      basque_nat_coal     = "#27ae60",
+      other               = "#8e44ad",
+      `No data`           = "grey85"
+    ),
+    labels = c(
+      left_coalition      = "Left coalition",
+      right_coalition     = "Right coalition",
+      centrist_platforms  = "Centrist",
+      basque_nat_coal     = "Basque nationalist",
+      other               = "Other",
+      `No data`           = "No data"
+    )
+  )
+```
+
+Spatial filtering works exactly like tabular filtering. Here we zoom in on
+Cataluña and map turnout:
+
+```{r map-catalonia, fig.height = 5}
+rep_data(year = 1936, region = "Cataluña", geometry = TRUE) |>
+  rep_plot(
+    variable = "turnout_real",
+    title    = "Turnout in Cataluña, 1936"
+  )
+```
+
+Because `rep_plot()` returns a `ggplot` object, you can extend it with any
+`ggplot2` layer:
+
+```{r map-extend, fig.height = 6}
+rep_plot(map_data, variable = "turnout_real", title = "Turnout, 1936") +
+  theme_void() +
+  theme(legend.position = "bottom")
+```
+
+## Citation
+
+If you use this package in your research, please cite both the package and the
+Electoral Atlas of the Spanish Second Republic:
+
+```{r citation, eval = FALSE}
+citation("spain2Rep")
+```
+
+The Electoral Atlas project is documented at
+<https://www.tonirodon.cat/second-republic-atlas/en/>.

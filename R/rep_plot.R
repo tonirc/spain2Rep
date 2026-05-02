@@ -15,7 +15,8 @@
 #' @export
 #'
 #' @importFrom cli cli_abort
-#' @importFrom ggplot2 ggplot aes geom_sf labs scale_fill_viridis_c scale_fill_viridis_d
+#' @importFrom ggplot2 ggplot aes geom_sf labs scale_fill_viridis_c scale_fill_manual
+#' @importFrom scales viridis_pal
 #'
 #' @examples
 #' \dontrun{
@@ -43,22 +44,46 @@ rep_plot <- function(data, variable, palette = "viridis", title = NULL, borders 
   }
 
   fill_values <- data[[variable]]
-  data$rep_fill_value <- fill_values
   border_color <- if (isTRUE(borders)) "white" else NA
 
-  p <- ggplot2::ggplot(data) +
-    ggplot2::geom_sf(
-      ggplot2::aes(fill = rep_fill_value),
-      color = border_color,
-      linewidth = 0.05
-    ) +
-    ggplot2::labs(fill = variable, title = title)
+  if (!is.numeric(fill_values)) {
+    # Convert NA to an explicit "No data" factor level so it appears in the legend
+    char_vals    <- ifelse(is.na(fill_values), "No data", as.character(fill_values))
+    non_na_cats  <- sort(unique(char_vals[char_vals != "No data"]))
+    has_no_data  <- any(char_vals == "No data")
+    all_cats     <- c(non_na_cats, if (has_no_data) "No data" else NULL)
+    data$rep_fill_value <- factor(char_vals, levels = all_cats)
 
-  if (is.numeric(fill_values)) {
-    p <- p + ggplot2::scale_fill_viridis_c(option = palette, na.value = "grey85")
+    cat_colors <- scales::viridis_pal(option = palette)(length(non_na_cats))
+    names(cat_colors) <- non_na_cats
+    if (has_no_data) cat_colors["No data"] <- "grey85"
+
+    ggplot2::ggplot(data) +
+      ggplot2::geom_sf(
+        ggplot2::aes(fill = rep_fill_value),
+        color     = border_color,
+        linewidth = 0.05
+      ) +
+      ggplot2::labs(fill = variable, title = title) +
+      ggplot2::scale_fill_manual(values = cat_colors, drop = FALSE)
+
   } else {
-    p <- p + ggplot2::scale_fill_viridis_d(option = palette, na.value = "grey85")
-  }
+    # Two-layer approach: grey base for all polygons, viridis on top for non-NA
+    data$rep_fill_value <- fill_values
 
-  p
+    ggplot2::ggplot(data) +
+      ggplot2::geom_sf(
+        fill      = "grey85",
+        color     = border_color,
+        linewidth = 0.05
+      ) +
+      ggplot2::geom_sf(
+        data      = data[!is.na(data$rep_fill_value), ],
+        ggplot2::aes(fill = rep_fill_value),
+        color     = border_color,
+        linewidth = 0.05
+      ) +
+      ggplot2::labs(fill = variable, title = title) +
+      ggplot2::scale_fill_viridis_c(option = palette, na.value = "grey85")
+  }
 }
