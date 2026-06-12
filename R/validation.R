@@ -1,5 +1,21 @@
 #' @keywords internal
-rep_validate_year <- function(year) {
+rep_validate_type <- function(type) {
+  allowed <- c("election", "referendum")
+  if (!is.character(type) || length(type) != 1L || is.na(type)) {
+    cli::cli_abort("{.arg type} must be a single character value.")
+  }
+  if (!type %in% allowed) {
+    cli::cli_abort(c(
+      "Invalid {.arg type}.",
+      "x" = "{.val {type}} is not a recognised type.",
+      "i" = "Use one of: {paste(allowed, collapse = ', ')}."
+    ))
+  }
+  invisible(type)
+}
+
+#' @keywords internal
+rep_validate_year <- function(year, type = "election") {
   if (is.null(year)) {
     return(NULL)
   }
@@ -9,13 +25,15 @@ rep_validate_year <- function(year) {
   }
 
   year <- as.integer(year)
-  available <- rep_available_years()
+
+  available <- if (type == "referendum") rep_available_referendums() else rep_available_years()
+  label     <- if (type == "referendum") "referendum" else "election"
 
   if (!year %in% available) {
     cli::cli_abort(c(
-      "Year is not available.",
+      "Year is not available for {label} data.",
       "x" = "Requested year: {year}.",
-      "i" = "Available years: {paste(available, collapse = ', ')}."
+      "i" = "Available {label} years: {paste(available, collapse = ', ')}."
     ))
   }
 

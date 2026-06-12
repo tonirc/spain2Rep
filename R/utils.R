@@ -5,6 +5,11 @@ rep_available_years <- function() {
   c(1936L)
 }
 
+#' @keywords internal
+rep_available_referendums <- function() {
+  c(1933L)
+}
+
 #' @importFrom cli cli_abort
 #' @keywords internal
 rep_assert_scalar_character <- function(x, arg_name) {

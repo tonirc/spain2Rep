@@ -20,10 +20,14 @@ https://www.tonirodon.cat/second-republic-atlas/en/
 
 ### Electoral Atlas of the Spanish Second Republic
 
-- Municipal election results: 1931, 1933, 1936
-- Elections: 3
-- Municipalities: approximately 9,000
-- Years covered: 1931-36
+**Elections** (municipal level):
+- 1936 ✓ available
+- 1931, 1933 — in progress
+
+**Referendums** (municipal level):
+- 1933 Basque Country Statute ✓ available
+
+Approximately 9,000 municipalities, years covered: 1931–1936
 
 ## Installation (development)
 
@@ -37,10 +41,15 @@ pak::pak("tonirc/spain2Rep")
 ```r
 library(spain2Rep)
 
+# 1936 election data
 data_1936 <- rep_data(year = 1936)
-map_1936 <- rep_data(year = 1936, geometry = TRUE)
+map_1936  <- rep_data(year = 1936, geometry = TRUE)
+rep_plot(map_1936, variable = "turnout_real")
 
-rep_plot(map_1936, variable = "turnout_1936")
+# 1933 Basque Country Statute referendum
+ref_1933     <- rep_data(year = 1933, type = "referendum")
+ref_map_1933 <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+rep_plot(ref_map_1933, variable = "pct_favorable")
 ```
 
 ## Acknowledgments

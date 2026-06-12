@@ -8,19 +8,23 @@ rep_data(
   year = NULL,
   district = NULL,
   region = NULL,
+  type = "election",
   geometry = FALSE,
   refresh = FALSE
 )
 }
 \arguments{
-\item{year}{Integer. Election year. Currently available: \code{1936}.
-Defaults to the most recent available year.}
+\item{year}{Integer. Year of the event. Election years: \code{1936}.
+Referendum years: \code{1933}. Defaults to the most recent available year
+for the requested \code{type}.}
 
-\item{district}{Character. Electoral district name. Must match a value in the
-\code{district} column. Case-sensitive.}
+\item{district}{Character. Electoral district name (elections only). Must
+match a value in the \code{district} column. Case-sensitive.}
 
-\item{region}{Character. Autonomous community name. Must match a value in the
-\code{region} column. Case-sensitive.}
+\item{region}{Character. Autonomous community name. Must match a value in
+the \code{region} column. Case-sensitive.}
+
+\item{type}{Character. \code{"election"} (default) or \code{"referendum"}.}
 
 \item{geometry}{Logical. When \code{TRUE} returns an \code{sf} object with municipal
 geometries attached; when \code{FALSE} (default) returns a plain \code{tibble}.}
@@ -31,12 +35,12 @@ geometries attached; when \code{FALSE} (default) returns a plain \code{tibble}.}
 A \code{tibble} when \code{geometry = FALSE}; an \code{sf} object otherwise.
 }
 \description{
-Returns electoral and contextual data from the Electoral Atlas of the
+Returns electoral or referendum data from the Electoral Atlas of the
 Spanish Second Republic. Data are pre-processed and bundled with the
 package; no internet connection is required.
 }
 \details{
-Key columns in the returned object:
+\strong{Election data} (\code{type = "election"}, default) — key columns:
 \describe{
 \item{cod_muni}{INE municipality code.}
 \item{district}{Electoral circumscription (e.g. \code{"Barcelona_capital"}).}
@@ -45,11 +49,27 @@ Key columns in the returned object:
 \item{pct_combined_left_coalition}{Left-coalition vote share (0–1).}
 \item{pct_combined_right_coalition}{Right-coalition vote share (0–1).}
 }
+
+\strong{Referendum data} (\code{type = "referendum"}) — key columns:
+\describe{
+\item{cod_muni}{INE municipality code.}
+\item{municipio}{Municipality name.}
+\item{province}{Province (e.g. \code{"Álava"}, \code{"Gipuzkoa"}, \code{"Bizkaia"}).}
+\item{region}{Autonomous community (\code{"País Vasco"}).}
+\item{n_electores}{Registered voters.}
+\item{favorable}{Votes in favour.}
+\item{adverso}{Votes against.}
+\item{blanco}{Blank votes.}
+\item{nulo}{Null votes (NA for Álava).}
+\item{pct_favorable}{Percentage of valid votes in favour.}
+\item{pct_participacion}{Turnout percentage.}
+}
+
 Use \code{\link[=rep_metadata]{rep_metadata()}} to see all available years, districts, and regions.
 }
 \examples{
 \dontrun{
-# Full dataset (most recent year)
+# Full election dataset (most recent year)
 data <- rep_data()
 
 # Filter by year
@@ -67,5 +87,14 @@ rep_data(year = 1936) |>
 
 # Spatial object
 map_data <- rep_data(year = 1936, geometry = TRUE)
+
+# 1933 Basque Country Statute referendum (tabular)
+ref <- rep_data(year = 1933, type = "referendum")
+
+# 1933 referendum with geometry
+ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+
+# Filter referendum by region
+ref_pv <- rep_data(year = 1933, type = "referendum", region = "País Vasco")
 }
 }

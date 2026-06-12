@@ -23,12 +23,13 @@
 #' }
 rep_metadata <- function() {
   list(
-    package        = "spain2Rep",
-    available_years = rep_available_years(),
-    districts      = sort(unique(stats::na.omit(spain2rep_1936$district))),
-    regions        = sort(unique(stats::na.omit(spain2rep_1936$region))),
-    source_project = "Electoral Atlas of the Spanish Second Republic",
-    source_url     = "https://www.tonirodon.cat/second-republic-atlas/en/",
-    note           = "Please cite both this package and the Electoral Atlas project."
+    package              = "spain2Rep",
+    available_years      = rep_available_years(),
+    available_referendums = rep_available_referendums(),
+    districts            = sort(unique(stats::na.omit(spain2rep_1936$district))),
+    regions              = sort(unique(stats::na.omit(spain2rep_1936$region))),
+    source_project       = "Electoral Atlas of the Spanish Second Republic",
+    source_url           = "https://www.tonirodon.cat/second-republic-atlas/en/",
+    note                 = "Please cite both this package and the Electoral Atlas project."
   )
 }

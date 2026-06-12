@@ -45,7 +45,8 @@ package currently covers:
 
 ```{r metadata}
 meta <- rep_metadata()
-meta$available_years
+meta$available_years          # election years
+meta$available_referendums    # referendum years
 meta$regions
 ```
 
@@ -227,6 +228,62 @@ Because `rep_plot()` returns a `ggplot` object, you can extend it with any
 rep_plot(map_data, variable = "turnout_real", title = "Turnout, 1936") +
   theme_void() +
   theme(legend.position = "bottom")
+```
+
+## Referendum data
+
+In addition to election results, the package includes referendum data. The first
+available referendum is the **1933 Basque Country Statute** (*Estatuto de
+Autonomía del País Vasco*), covering 281 municipalities across Álava, Gipuzkoa,
+and Bizkaia.
+
+Use `type = "referendum"` to access it:
+
+```{r referendum-tabular}
+ref <- rep_data(year = 1933, type = "referendum")
+glimpse(ref)
+```
+
+Key columns differ from election data:
+
+| Column | Description |
+|---|---|
+| `cod_muni` | INE municipality code |
+| `municipio` | Municipality name |
+| `province` | Province (Álava, Gipuzkoa, Bizkaia) |
+| `region` | Autonomous community (`"País Vasco"`) |
+| `n_electores` | Registered voters |
+| `favorable` | Votes in favour |
+| `adverso` | Votes against |
+| `blanco` | Blank votes |
+| `nulo` | Null votes |
+| `pct_favorable` | Percentage in favour |
+| `pct_participacion` | Turnout percentage |
+
+The result was an overwhelming endorsement of the statute. We can look at the
+distribution of support across municipalities:
+
+```{r referendum-histogram, fig.height = 4}
+ggplot(ref, aes(x = pct_favorable)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+  labs(
+    x     = "% votes in favour",
+    y     = "Number of municipalities",
+    title = "Support for the Basque Statute by municipality, 1933"
+  ) +
+  theme_minimal()
+```
+
+Referendum data also supports `geometry = TRUE`:
+
+```{r referendum-map, fig.height = 5}
+ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+
+rep_plot(
+  ref_map,
+  variable = "pct_favorable",
+  title    = "Support for the Basque Statute, 1933"
+)
 ```
 
 ## Citation
