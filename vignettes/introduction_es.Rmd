@@ -1,0 +1,395 @@
+---
+title: "Primeros pasos con spain2Rep"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Primeros pasos con spain2Rep}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment  = "#>",
+  fig.width  = 7,
+  fig.height = 4.5,
+  out.width  = "100%"
+)
+```
+
+`spain2Rep` ofrece acceso programático a datos electorales y contextuales del
+[Atlas Electoral de la Segunda República Española](https://www.tonirodon.cat/second-republic-atlas/en/)
+(1931–1936). El paquete está diseñado para ser sencillo: una función principal
+para cargar y filtrar los datos, y una función de representación gráfica para
+crear mapas rápidamente.
+
+## Instalación
+
+```{r install, eval = FALSE}
+# Instalar desde GitHub (hasta que esté disponible en CRAN)
+# remotes::install_github("tonirodon/spain2Rep")
+library(spain2Rep)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+```{r load-silent, include = FALSE}
+library(spain2Rep)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+## ¿Qué datos están disponibles?
+
+Antes de cargar cualquier dato, se puede consultar qué años, distritos y
+comunidades autónomas cubre actualmente el paquete:
+
+```{r metadata}
+meta <- rep_metadata()
+meta$available_years          # años electorales, por nivel
+meta$available_referendums    # años de referéndums
+meta$regions
+```
+
+## Cargar los datos
+
+`rep_data()` cubre dos niveles geográficos para los datos electorales,
+seleccionables mediante el argumento `level`:
+
+* `level = "municipality"` (por defecto) — una fila por municipio, años 1933
+  y 1936.
+* `level = "district"` — una fila por distrito electoral, años 1931, 1933 y
+  1936 (1931 solo está disponible a nivel de distrito). Se puede indicar
+  `detail = "candidates"` para obtener una fila por candidato individual en
+  lugar de cuotas de voto agrupadas por plataforma (sin soporte de geometría
+  en ese caso).
+
+### Conjunto de datos completo
+
+`rep_data()` sin argumentos devuelve el conjunto de datos municipal más
+reciente en forma de tibble:
+
+```{r full}
+data <- rep_data()
+glimpse(data)
+```
+
+El objeto tiene una fila por municipio. Las columnas principales incluyen:
+
+| Columna | Descripción |
+|---|---|
+| `cod_muni` | Código INE del municipio |
+| `mun` | Nombre del municipio |
+| `district` | Circunscripción electoral |
+| `region` | Comunidad autónoma |
+| `turnout_real` | Participación observada (0–100) |
+| `pct_combined_left_coalition` | Cuota de voto de la coalición de izquierda (0–100) |
+| `pct_combined_right_coalition` | Cuota de voto de la coalición de derecha (0–100) |
+| `first_platform` | Coalición con mayor cuota de voto |
+
+### Filtrar por año
+
+```{r year}
+data_1936 <- rep_data(year = 1936)
+data_1933 <- rep_data(year = 1933)
+nrow(data_1936)
+nrow(data_1933)
+```
+
+Con los datos de 1936 podemos observar la distribución de la participación
+en todos los municipios. Nótese que la participación falta en aquellos
+municipios cuyos registros electorales aún no se han recuperado.
+
+```{r histogram, fig.height = 4}
+ggplot(data_1936, aes(x = turnout_real)) +
+  geom_histogram(bins = 40, fill = "steelblue", colour = "white", na.rm = TRUE) +
+  labs(
+    x     = "Participación",
+    y     = "Número de municipios",
+    title = "Distribución de la participación entre municipios, 1936"
+  ) +
+  theme_minimal()
+```
+
+### Filtrar por distrito
+
+```{r district}
+barcelona <- rep_data(district = "Barcelona_capital")
+select(barcelona, mun, turnout_real,
+       pct_combined_left_coalition, pct_combined_right_coalition,
+       first_platform)
+```
+
+El distrito `Barcelona_capital` comprendía cuatro municipios. Podemos
+comparar las cuotas de voto de las dos principales coaliciones lado a lado:
+
+```{r district-plot, fig.height = 3.5}
+barcelona_long <- bind_rows(
+  mutate(barcelona, coalition = "Izquierda", pct = pct_combined_left_coalition),
+  mutate(barcelona, coalition = "Derecha",   pct = pct_combined_right_coalition)
+)
+
+ggplot(barcelona_long, aes(x = reorder(mun, pct), y = pct, fill = coalition)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = c(Izquierda = "#d73027", Derecha = "#4575b4")) +
+  scale_y_continuous(labels = function(x) paste0(round(x), "%")) +
+  coord_flip() +
+  labs(
+    x     = NULL,
+    y     = "Cuota de voto",
+    fill  = NULL,
+    title = "Cuotas de voto de las coaliciones en el distrito de Barcelona capital, 1936"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "top")
+```
+
+### Filtrar por comunidad autónoma
+
+```{r region}
+catalonia <- rep_data(region = "Cataluña")
+nrow(catalonia)
+count(catalonia, first_platform)
+```
+
+### Flujos de trabajo con el operador pipe
+
+`rep_data()` devuelve un tibble estándar, por lo que se integra de forma
+natural con `dplyr` y el operador pipe nativo:
+
+```{r pipe}
+rep_data(year = 1936) |>
+  filter(turnout_real > 75) |>
+  select(mun, district, region, turnout_real) |>
+  arrange(desc(turnout_real)) |>
+  head(10)
+```
+
+## Validación geográfica
+
+Si se proporciona una combinación de distrito y comunidad autónoma
+incoherente, el paquete genera un error informativo:
+
+```{r validation, error = TRUE}
+rep_data(district = "Sevilla_capital", region = "Cataluña")
+```
+
+## Datos espaciales y mapas
+
+Con `geometry = TRUE` se obtiene un objeto `sf` con los polígonos municipales
+ya unidos a los datos electorales, sin necesidad de cargar manualmente
+ningún shapefile.
+
+```{r spatial}
+map_data <- rep_data(year = 1936, geometry = TRUE)
+class(map_data)
+dim(map_data)   # filas = municipios, columnas = variables + geometría
+```
+
+El objeto `sf` se puede pasar directamente a `rep_plot()` para obtener un
+mapa coroplético listo para publicar. Los municipios sin datos aparecen en
+gris; cuando la ausencia de datos se concentra en una zona, esa mancha gris
+puede dar la impresión de que el shapefile está recortado en lugar de
+simplemente carecer de valores ahí. Con `district_borders = TRUE` se
+superponen los contornos de los distritos electorales (correspondientes al
+año de los datos) como referencia visual, de modo que quede claro que esa
+zona forma parte del mapa. Aquí representamos la cuota de voto de la
+coalición de izquierda en todos los municipios:
+
+```{r map-left, fig.height = 6}
+rep_plot(
+  map_data,
+  variable         = "pct_combined_left_coalition",
+  title            = "Cuota de voto de la coalición de izquierda, 1936",
+  district_borders = TRUE
+)
+```
+
+También podemos representar `first_platform` — la coalición más votada en
+cada municipio — para ver de un vistazo la división geográfica:
+
+```{r map-winner, fig.height = 6}
+rep_plot(
+  map_data,
+  variable         = "first_platform",
+  title            = "Coalición ganadora por municipio, 1936",
+  district_borders = TRUE
+) +
+  scale_fill_manual(
+    values = c(
+      left_coalition      = "#c0392b",
+      right_coalition     = "#2980b9",
+      centrist_platforms  = "#e67e22",
+      basque_nat_coal     = "#27ae60",
+      other               = "#8e44ad",
+      `No data`           = "grey85"
+    ),
+    labels = c(
+      left_coalition      = "Coalición de izquierda",
+      right_coalition     = "Coalición de derecha",
+      centrist_platforms  = "Centrista",
+      basque_nat_coal     = "Nacionalista vasca",
+      other               = "Otros",
+      `No data`           = "Sin datos"
+    )
+  )
+```
+
+El filtrado espacial funciona igual que el filtrado tabular. Aquí nos
+centramos en Cataluña y representamos la participación;
+`district_borders = TRUE` mantiene el mapa correctamente centrado en
+Cataluña en lugar de volver a mostrar toda España:
+
+```{r map-catalonia, fig.height = 5}
+rep_data(year = 1936, region = "Cataluña", geometry = TRUE) |>
+  rep_plot(
+    variable         = "turnout_real",
+    title            = "Participación en Cataluña, 1936",
+    district_borders = TRUE
+  )
+```
+
+Como `rep_plot()` devuelve un objeto `ggplot`, se puede ampliar con cualquier
+capa de `ggplot2`:
+
+```{r map-extend, fig.height = 6}
+rep_plot(
+  map_data,
+  variable         = "turnout_real",
+  title            = "Participación, 1936",
+  district_borders = TRUE
+) +
+  theme_void() +
+  theme(legend.position = "bottom")
+```
+
+## Datos a nivel de distrito
+
+Además de los resultados a nivel municipal, el paquete incluye las cuotas de
+voto de cada **distrito** electoral (`circunscripción`). Es el único nivel
+en el que están disponibles los datos de 1931, ya que los resultados
+digitalizados a nivel de candidatura solo existen para 1933 y 1936 a nivel
+municipal.
+
+```{r district-level}
+dist_1931 <- rep_data(year = 1931, level = "district")
+glimpse(dist_1931)
+```
+
+Las columnas de cuotas de voto a nivel de distrito siguen la misma
+convención de nomenclatura `<estadístico>_<plataforma>` que a nivel
+municipal, pero usan `pct_sumbased_<plataforma>` en lugar de
+`pct_combined_<plataforma>` (no existe la variante `pct_original`/
+`pct_combined` a nivel de distrito):
+
+```{r district-plot-shares, fig.height = 5}
+dist_1931 |>
+  select(district, starts_with("pct_sumbased_")) |>
+  pivot_longer(starts_with("pct_sumbased_"), names_prefix = "pct_sumbased_",
+               names_to = "platform", values_to = "pct") |>
+  filter(!is.na(pct), pct > 0) |>
+  ggplot(aes(x = reorder(district, pct, FUN = max), y = pct, fill = platform)) +
+  geom_col() +
+  coord_flip() +
+  labs(x = NULL, y = "Cuota de voto", fill = "Plataforma",
+       title = "Cuotas de voto por distrito, 1931") +
+  theme_minimal() +
+  theme(legend.position = "bottom", axis.text.y = element_text(size = 5))
+```
+
+Con `geometry = TRUE` se obtienen los polígonos de los distritos para
+representarlos en un mapa, igual que a nivel municipal:
+
+```{r district-map, fig.height = 6}
+dist_1931_map <- rep_data(year = 1931, level = "district", geometry = TRUE)
+
+rep_plot(
+  dist_1931_map,
+  variable = "pct_sumbased_broad_republican_socialist_coalition",
+  title    = "Cuota de voto de la coalición republicano-socialista por distrito, 1931"
+)
+```
+
+Para un análisis más detallado, `detail = "candidates"` devuelve una fila
+por candidato individual (sin geometría, ya que un mapa coroplético necesita
+un único valor por polígono):
+
+```{r district-candidates}
+candidates_1936 <- rep_data(year = 1936, level = "district", detail = "candidates")
+candidates_1936 |>
+  filter(district == "Barcelona_provincia") |>
+  select(full_cand_name, party_short, platform_summ, votes, elected_status) |>
+  arrange(desc(votes)) |>
+  head(10)
+```
+
+## Datos de referéndums
+
+Además de los resultados electorales, el paquete incluye datos de
+referéndums. El primer referéndum disponible es el del **Estatuto de
+Autonomía del País Vasco de 1933**, que cubre 281 municipios de Álava,
+Gipuzkoa y Bizkaia.
+
+Se utiliza `type = "referendum"` para acceder a él:
+
+```{r referendum-tabular}
+ref <- rep_data(year = 1933, type = "referendum")
+glimpse(ref)
+```
+
+Las columnas principales difieren de los datos electorales:
+
+| Columna | Descripción |
+|---|---|
+| `cod_muni` | Código INE del municipio |
+| `municipio` | Nombre del municipio |
+| `province` | Provincia (Álava, Gipuzkoa, Bizkaia) |
+| `region` | Comunidad autónoma (`"País Vasco"`) |
+| `n_electores` | Electores censados |
+| `favorable` | Votos a favor |
+| `adverso` | Votos en contra |
+| `blanco` | Votos en blanco |
+| `nulo` | Votos nulos |
+| `pct_favorable` | Porcentaje a favor |
+| `pct_participacion` | Porcentaje de participación |
+
+El resultado fue un respaldo abrumador al estatuto. Podemos observar la
+distribución del apoyo entre los municipios:
+
+```{r referendum-histogram, fig.height = 4}
+ggplot(ref, aes(x = pct_favorable)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+  labs(
+    x     = "% de votos a favor",
+    y     = "Número de municipios",
+    title = "Apoyo al Estatuto Vasco por municipio, 1933"
+  ) +
+  theme_minimal()
+```
+
+Los datos de referéndums también admiten `geometry = TRUE`:
+
+```{r referendum-map, fig.height = 5}
+ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+
+rep_plot(
+  ref_map,
+  variable         = "pct_favorable",
+  title            = "Apoyo al Estatuto Vasco, 1933",
+  district_borders = TRUE
+)
+```
+
+## Cita
+
+Si utiliza este paquete en su investigación, cite tanto el paquete como el
+Atlas Electoral de la Segunda República Española:
+
+```{r citation, eval = FALSE}
+citation("spain2Rep")
+```
+
+El proyecto del Atlas Electoral está documentado en
+<https://www.tonirodon.cat/second-republic-atlas/en/>.

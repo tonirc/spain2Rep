@@ -15,7 +15,39 @@ rep_validate_type <- function(type) {
 }
 
 #' @keywords internal
-rep_validate_year <- function(year, type = "election") {
+rep_validate_level <- function(level) {
+  allowed <- c("municipality", "district")
+  if (!is.character(level) || length(level) != 1L || is.na(level)) {
+    cli::cli_abort("{.arg level} must be a single character value.")
+  }
+  if (!level %in% allowed) {
+    cli::cli_abort(c(
+      "Invalid {.arg level}.",
+      "x" = "{.val {level}} is not a recognised level.",
+      "i" = "Use one of: {paste(allowed, collapse = ', ')}."
+    ))
+  }
+  invisible(level)
+}
+
+#' @keywords internal
+rep_validate_detail <- function(detail) {
+  allowed <- c("shares", "candidates")
+  if (!is.character(detail) || length(detail) != 1L || is.na(detail)) {
+    cli::cli_abort("{.arg detail} must be a single character value.")
+  }
+  if (!detail %in% allowed) {
+    cli::cli_abort(c(
+      "Invalid {.arg detail}.",
+      "x" = "{.val {detail}} is not a recognised detail.",
+      "i" = "Use one of: {paste(allowed, collapse = ', ')}."
+    ))
+  }
+  invisible(detail)
+}
+
+#' @keywords internal
+rep_validate_year <- function(year, type = "election", level = "municipality") {
   if (is.null(year)) {
     return(NULL)
   }
@@ -26,8 +58,8 @@ rep_validate_year <- function(year, type = "election") {
 
   year <- as.integer(year)
 
-  available <- if (type == "referendum") rep_available_referendums() else rep_available_years()
-  label     <- if (type == "referendum") "referendum" else "election"
+  available <- if (type == "referendum") rep_available_referendums() else rep_available_years(level)
+  label     <- if (type == "referendum") "referendum" else paste0(level, "-level election")
 
   if (!year %in% available) {
     cli::cli_abort(c(
@@ -68,8 +100,9 @@ rep_validate_district_region <- function(data, district = NULL, region = NULL) {
   }
 
   if (!is.null(district) && !is.null(region)) {
+    plain_data  <- if (inherits(data, "sf")) sf::st_drop_geometry(data) else data
     valid_pairs <- dplyr::distinct(
-      sf::st_drop_geometry(data),
+      plain_data,
       district,
       region
     )

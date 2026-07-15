@@ -1,0 +1,394 @@
+---
+title: "Lehen urratsak spain2Rep-ekin"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Lehen urratsak spain2Rep-ekin}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment  = "#>",
+  fig.width  = 7,
+  fig.height = 4.5,
+  out.width  = "100%"
+)
+```
+
+`spain2Rep` paketeak Espainiako Bigarren Errepublikako
+[Hauteskunde Atlasaren](https://www.tonirodon.cat/second-republic-atlas/en/)
+(1931–1936) hauteskunde- eta testuinguru-datuetarako sarbide programatikoa
+eskaintzen du. Paketea sinplea izateko diseinatuta dago: datuak kargatzeko
+eta iragazteko funtzio nagusi bat, eta mapak azkar sortzeko marrazketa-
+funtzio bat.
+
+## Instalazioa
+
+```{r install, eval = FALSE}
+# GitHub-etik instalatu (CRAN-en egon arte)
+# remotes::install_github("tonirodon/spain2Rep")
+library(spain2Rep)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+```{r load-silent, include = FALSE}
+library(spain2Rep)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+## Zer datu daude eskuragarri?
+
+Edozein datu kargatu aurretik, paketeak gaur egun zer urte, barruti eta
+erkidego autonomo hartzen dituen begiratu daiteke:
+
+```{r metadata}
+meta <- rep_metadata()
+meta$available_years          # hauteskunde-urteak, mailaka
+meta$available_referendums    # erreferendum-urteak
+meta$regions
+```
+
+## Datuak kargatzea
+
+`rep_data()` funtzioak bi maila geografiko hartzen ditu hauteskunde-
+datuetarako, `level` argumentuaren bidez aukeratzeko:
+
+* `level = "municipality"` (lehenetsia) — udalerri bakoitzeko errenkada
+  bat, 1933 eta 1936 urteak.
+* `level = "district"` — barruti elektoral bakoitzeko errenkada bat, 1931,
+  1933 eta 1936 urteak (1931 barruti mailan bakarrik dago eskuragarri).
+  `detail = "candidates"` erabil daiteke, plataformaka bildutako boto-kuoten
+  ordez hautagai bakoitzeko errenkada bat lortzeko (kasu horretan
+  geometriarik gabe).
+
+### Datu-multzo osoa
+
+`rep_data()` argumenturik gabe deituta, udalerri mailako datu-multzo
+berriena itzultzen da tibble gisa:
+
+```{r full}
+data <- rep_data()
+glimpse(data)
+```
+
+Objektuak udalerri bakoitzeko errenkada bat du. Zutabe nagusien artean:
+
+| Zutabea | Deskribapena |
+|---|---|
+| `cod_muni` | Udalerriaren INE kodea |
+| `mun` | Udalerriaren izena |
+| `district` | Barruti elektorala |
+| `region` | Erkidego autonomoa |
+| `turnout_real` | Behatutako partaidetza (0–100) |
+| `pct_combined_left_coalition` | Ezkerreko koalizioaren boto-kuota (0–100) |
+| `pct_combined_right_coalition` | Eskuineko koalizioaren boto-kuota (0–100) |
+| `first_platform` | Boto-kuotarik handiena duen koalizioa |
+
+### Urtearen arabera iragaztea
+
+```{r year}
+data_1936 <- rep_data(year = 1936)
+data_1933 <- rep_data(year = 1933)
+nrow(data_1936)
+nrow(data_1933)
+```
+
+1936ko datuekin, udalerri guztietako partaidetzaren banaketa aztertu
+dezakegu. Kontuan izan partaidetza falta dela oraindik berreskuratu ez
+diren hauteskunde-erregistroak dituzten udalerrietan.
+
+```{r histogram, fig.height = 4}
+ggplot(data_1936, aes(x = turnout_real)) +
+  geom_histogram(bins = 40, fill = "steelblue", colour = "white", na.rm = TRUE) +
+  labs(
+    x     = "Partaidetza",
+    y     = "Udalerri kopurua",
+    title = "Partaidetzaren banaketa udalerrien artean, 1936"
+  ) +
+  theme_minimal()
+```
+
+### Barrutiaren arabera iragaztea
+
+```{r district}
+barcelona <- rep_data(district = "Barcelona_capital")
+select(barcelona, mun, turnout_real,
+       pct_combined_left_coalition, pct_combined_right_coalition,
+       first_platform)
+```
+
+`Barcelona_capital` barrutiak lau udalerri zituen. Bi koalizio nagusien
+boto-kuotak alboz albo alderatu ditzakegu:
+
+```{r district-plot, fig.height = 3.5}
+barcelona_long <- bind_rows(
+  mutate(barcelona, coalition = "Ezkerra", pct = pct_combined_left_coalition),
+  mutate(barcelona, coalition = "Eskuina", pct = pct_combined_right_coalition)
+)
+
+ggplot(barcelona_long, aes(x = reorder(mun, pct), y = pct, fill = coalition)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = c(Ezkerra = "#d73027", Eskuina = "#4575b4")) +
+  scale_y_continuous(labels = function(x) paste0(round(x), "%")) +
+  coord_flip() +
+  labs(
+    x     = NULL,
+    y     = "Boto-kuota",
+    fill  = NULL,
+    title = "Koalizioen boto-kuotak Bartzelona hiriburuko barrutian, 1936"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "top")
+```
+
+### Erkidego autonomoaren arabera iragaztea
+
+```{r region}
+catalonia <- rep_data(region = "Cataluña")
+nrow(catalonia)
+count(catalonia, first_platform)
+```
+
+### Pipe operadorearekin lan-fluxuak
+
+`rep_data()` funtzioak tibble estandar bat itzultzen du, beraz modu
+naturalean uztartzen da `dplyr`-ekin eta jatorrizko pipe operadorearekin:
+
+```{r pipe}
+rep_data(year = 1936) |>
+  filter(turnout_real > 75) |>
+  select(mun, district, region, turnout_real) |>
+  arrange(desc(turnout_real)) |>
+  head(10)
+```
+
+## Balioztatze geografikoa
+
+Barruti eta erkidego autonomo bikote bateraezin bat ematen bada, paketeak
+errore informatibo bat sortzen du:
+
+```{r validation, error = TRUE}
+rep_data(district = "Sevilla_capital", region = "Cataluña")
+```
+
+## Datu espazialak eta mapak
+
+`geometry = TRUE` ezarrita, hauteskunde-datuekin dagoeneko lotutako
+udalerri-poligonoak dituen `sf` objektu bat lortzen da, shapefile bat eskuz
+kargatu beharrik gabe.
+
+```{r spatial}
+map_data <- rep_data(year = 1936, geometry = TRUE)
+class(map_data)
+dim(map_data)   # errenkadak = udalerriak, zutabeak = aldagaiak + geometria
+```
+
+`sf` objektua zuzenean pasa dakioke `rep_plot()`-i, argitaratzeko moduko
+mapa koropletiko bat lortzeko. Daturik ez duten udalerriak grisez agertzen
+dira; datu-eza area batean pilatzen denean, orban gris horrek shapefile-a
+moztuta dagoela iradoki dezake, han balioak besterik gabe falta direla
+adierazi beharrean. `district_borders = TRUE` ezarrita, barruti
+elektoralen kontornoak gainjartzen dira (datuen urtearekin bat datozenak),
+erreferentzia bisual gisa, area hori maparen parte dela argi gera dadin.
+Hemen ezkerreko koalizioaren boto-kuota irudikatzen dugu udalerri guztietan:
+
+```{r map-left, fig.height = 6}
+rep_plot(
+  map_data,
+  variable         = "pct_combined_left_coalition",
+  title            = "Ezkerreko koalizioaren boto-kuota, 1936",
+  district_borders = TRUE
+)
+```
+
+`first_platform` ere irudika dezakegu — udalerri bakoitzean gehien
+bozkatutako koalizioa — banaketa geografikoa begi-kolpe batean ikusteko:
+
+```{r map-winner, fig.height = 6}
+rep_plot(
+  map_data,
+  variable         = "first_platform",
+  title            = "Udalerriz udalerriko koalizio irabazlea, 1936",
+  district_borders = TRUE
+) +
+  scale_fill_manual(
+    values = c(
+      left_coalition      = "#c0392b",
+      right_coalition     = "#2980b9",
+      centrist_platforms  = "#e67e22",
+      basque_nat_coal     = "#27ae60",
+      other               = "#8e44ad",
+      `No data`           = "grey85"
+    ),
+    labels = c(
+      left_coalition      = "Ezkerreko koalizioa",
+      right_coalition     = "Eskuineko koalizioa",
+      centrist_platforms  = "Zentrista",
+      basque_nat_coal     = "Euskal abertzalea",
+      other               = "Beste batzuk",
+      `No data`           = "Daturik ez"
+    )
+  )
+```
+
+Iragazte espaziala iragazte tabularrak bezala funtzionatzen du. Hemen
+Katalunian kontzentratzen gara eta partaidetza irudikatzen dugu;
+`district_borders = TRUE`-k mapa Katalunian ondo zentratuta mantentzen du,
+Espainia osora itzuli beharrean:
+
+```{r map-catalonia, fig.height = 5}
+rep_data(year = 1936, region = "Cataluña", geometry = TRUE) |>
+  rep_plot(
+    variable         = "turnout_real",
+    title            = "Partaidetza Katalunian, 1936",
+    district_borders = TRUE
+  )
+```
+
+`rep_plot()`-ek `ggplot` objektu bat itzultzen duenez, edozein `ggplot2`
+geruzarekin zabaldu daiteke:
+
+```{r map-extend, fig.height = 6}
+rep_plot(
+  map_data,
+  variable         = "turnout_real",
+  title            = "Partaidetza, 1936",
+  district_borders = TRUE
+) +
+  theme_void() +
+  theme(legend.position = "bottom")
+```
+
+## Barruti mailako datuak
+
+Udalerri mailako emaitzez gain, paketeak barruti (`circunscripción`)
+elektoral bakoitzaren boto-kuotak biltzen ditu. 1931ko datuak eskuragarri
+dauden maila bakarra da, izan ere, hautagai mailan digitalizatutako
+emaitzak 1933rako eta 1936rako baino ez daude udalerri mailan.
+
+```{r district-level}
+dist_1931 <- rep_data(year = 1931, level = "district")
+glimpse(dist_1931)
+```
+
+Barruti mailako boto-kuoten zutabeek udalerri mailako
+`<estatistikoa>_<plataforma>` izendatze-konbentzio bera jarraitzen dute,
+baina `pct_combined_<plataforma>`-ren ordez `pct_sumbased_<plataforma>`
+erabiltzen dute (barruti mailan ez dago `pct_original`/`pct_combined`
+bertsiorik):
+
+```{r district-plot-shares, fig.height = 5}
+dist_1931 |>
+  select(district, starts_with("pct_sumbased_")) |>
+  pivot_longer(starts_with("pct_sumbased_"), names_prefix = "pct_sumbased_",
+               names_to = "platform", values_to = "pct") |>
+  filter(!is.na(pct), pct > 0) |>
+  ggplot(aes(x = reorder(district, pct, FUN = max), y = pct, fill = platform)) +
+  geom_col() +
+  coord_flip() +
+  labs(x = NULL, y = "Boto-kuota", fill = "Plataforma",
+       title = "Barruti mailako boto-kuotak, 1931") +
+  theme_minimal() +
+  theme(legend.position = "bottom", axis.text.y = element_text(size = 5))
+```
+
+`geometry = TRUE` ezarrita, barrutien poligonoak lortzen dira mapa batean
+irudikatzeko, udalerri mailan bezala:
+
+```{r district-map, fig.height = 6}
+dist_1931_map <- rep_data(year = 1931, level = "district", geometry = TRUE)
+
+rep_plot(
+  dist_1931_map,
+  variable = "pct_sumbased_broad_republican_socialist_coalition",
+  title    = "Koalizio errepublikano-sozialistaren boto-kuota barrutika, 1931"
+)
+```
+
+Azterketa xeheagorako, `detail = "candidates"`-ek hautagai bakoitzeko
+errenkada bat itzultzen du (geometriarik gabe, mapa koropletiko batek
+poligono bakoitzeko balio bakarra behar baitu):
+
+```{r district-candidates}
+candidates_1936 <- rep_data(year = 1936, level = "district", detail = "candidates")
+candidates_1936 |>
+  filter(district == "Barcelona_provincia") |>
+  select(full_cand_name, party_short, platform_summ, votes, elected_status) |>
+  arrange(desc(votes)) |>
+  head(10)
+```
+
+## Erreferendum datuak
+
+Hauteskunde-emaitzez gain, paketeak erreferendum-datuak ere biltzen ditu.
+Eskuragarri dagoen lehen erreferenduma **1933ko Euskal Herriko
+Estatutuarena** da, Araba, Gipuzkoa eta Bizkaiko 281 udalerri hartzen
+dituena.
+
+`type = "referendum"` erabiltzen da hura eskuratzeko:
+
+```{r referendum-tabular}
+ref <- rep_data(year = 1933, type = "referendum")
+glimpse(ref)
+```
+
+Zutabe nagusiak hauteskunde-datuenetatik ezberdinak dira:
+
+| Zutabea | Deskribapena |
+|---|---|
+| `cod_muni` | Udalerriaren INE kodea |
+| `municipio` | Udalerriaren izena |
+| `province` | Probintzia (Araba, Gipuzkoa, Bizkaia) |
+| `region` | Erkidego autonomoa (`"País Vasco"`) |
+| `n_electores` | Erroldatutako hautesleak |
+| `favorable` | Aldeko botoak |
+| `adverso` | Aurkako botoak |
+| `blanco` | Boto zuriak |
+| `nulo` | Boto baliogabeak |
+| `pct_favorable` | Aldeko ehunekoa |
+| `pct_participacion` | Partaidetza-ehunekoa |
+
+Emaitza estatutuaren aldeko babes zabala izan zen. Udalerrien arteko
+babesaren banaketa aztertu dezakegu:
+
+```{r referendum-histogram, fig.height = 4}
+ggplot(ref, aes(x = pct_favorable)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+  labs(
+    x     = "Aldeko boto-ehunekoa",
+    y     = "Udalerri kopurua",
+    title = "Euskal Estatutuaren aldeko babesa udalerriz udalerri, 1933"
+  ) +
+  theme_minimal()
+```
+
+Erreferendum-datuek ere `geometry = TRUE` onartzen dute:
+
+```{r referendum-map, fig.height = 5}
+ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+
+rep_plot(
+  ref_map,
+  variable         = "pct_favorable",
+  title            = "Euskal Estatutuaren aldeko babesa, 1933",
+  district_borders = TRUE
+)
+```
+
+## Aipamena
+
+Pakete hau zure ikerketan erabiltzen baduzu, mesedez aipatu bai paketea bai
+Espainiako Bigarren Errepublikako Hauteskunde Atlasa:
+
+```{r citation, eval = FALSE}
+citation("spain2Rep")
+```
+
+Hauteskunde Atlasaren proiektua hemen dago dokumentatuta:
+<https://www.tonirodon.cat/second-republic-atlas/en/>.

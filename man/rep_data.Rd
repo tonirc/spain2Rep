@@ -9,25 +9,36 @@ rep_data(
   district = NULL,
   region = NULL,
   type = "election",
+  level = "municipality",
+  detail = "shares",
   geometry = FALSE,
   refresh = FALSE
 )
 }
 \arguments{
-\item{year}{Integer. Year of the event. Election years: \code{1936}.
-Referendum years: \code{1933}. Defaults to the most recent available year
-for the requested \code{type}.}
+\item{year}{Integer. Year of the event. Election years depend on \code{level}:
+\code{1933} or \code{1936} for \code{level = "municipality"}; \code{1931}, \code{1933}, or \code{1936}
+for \code{level = "district"}. Referendum years: \code{1933}. Defaults to the most
+recent available year for the requested \code{type}/\code{level}.}
 
-\item{district}{Character. Electoral district name (elections only). Must
-match a value in the \code{district} column. Case-sensitive.}
+\item{district}{Character. Electoral district name. Must match a value in
+the \code{district} column (not applicable to referendum data). Case-sensitive.}
 
 \item{region}{Character. Autonomous community name. Must match a value in
 the \code{region} column. Case-sensitive.}
 
 \item{type}{Character. \code{"election"} (default) or \code{"referendum"}.}
 
-\item{geometry}{Logical. When \code{TRUE} returns an \code{sf} object with municipal
-geometries attached; when \code{FALSE} (default) returns a plain \code{tibble}.}
+\item{level}{Character. Geographic level for election data: \code{"municipality"}
+(default) or \code{"district"}. Ignored for referendum data.}
+
+\item{detail}{Character. For \code{level = "district"} election data: \code{"shares"}
+(default, platform-level vote shares) or \code{"candidates"} (one row per
+candidate, no geometry support). Ignored otherwise.}
+
+\item{geometry}{Logical. When \code{TRUE} returns an \code{sf} object with
+geometries attached; when \code{FALSE} (default) returns a plain \code{tibble}.
+Not supported when \code{detail = "candidates"}.}
 
 \item{refresh}{Ignored. Retained for forward compatibility.}
 }
@@ -40,14 +51,23 @@ Spanish Second Republic. Data are pre-processed and bundled with the
 package; no internet connection is required.
 }
 \details{
-\strong{Election data} (\code{type = "election"}, default) — key columns:
+\strong{Election data} (\code{type = "election"}, default) is available at two
+geographic levels, controlled by \code{level}:
 \describe{
-\item{cod_muni}{INE municipality code.}
-\item{district}{Electoral circumscription (e.g. \code{"Barcelona_capital"}).}
-\item{region}{Autonomous community (e.g. \code{"Cataluña"}).}
-\item{turnout_real}{Observed turnout (0–1).}
-\item{pct_combined_left_coalition}{Left-coalition vote share (0–1).}
-\item{pct_combined_right_coalition}{Right-coalition vote share (0–1).}
+\item{\code{"municipality"}}{One row per municipality (years 1933, 1936),
+with vote shares grouped by ideological platform
+(\code{platform_summ}). Key columns: \code{cod_muni} (INE municipality code),
+\code{district} (electoral circumscription, e.g. \code{"Barcelona_capital"}),
+\code{region} (autonomous community), \code{turnout_real} (0-100),
+and, for each platform, \verb{pct_combined_<platform>} (0-100).}
+\item{\code{"district"}}{One row per electoral district (years 1931, 1933,
+1936). With \code{detail = "shares"} (default), vote shares are grouped
+by platform, mirroring the municipality-level columns but using
+\verb{pct_sumbased_<platform>} (0-100; there is no district-level
+\code{pct_combined} variant). With \code{detail = "candidates"}, one row per
+candidate is returned instead (\code{idcand1}, \code{full_cand_name}, \code{party},
+\code{platform_summ}, \code{votes}, \code{elected_status}); this detail has no
+bundled geometry.}
 }
 
 \strong{Referendum data} (\code{type = "referendum"}) — key columns:
@@ -69,11 +89,11 @@ Use \code{\link[=rep_metadata]{rep_metadata()}} to see all available years, dist
 }
 \examples{
 \dontrun{
-# Full election dataset (most recent year)
+# Full municipality-level election dataset (most recent year)
 data <- rep_data()
 
 # Filter by year
-data_1936 <- rep_data(year = 1936)
+data_1933 <- rep_data(year = 1933)
 
 # Filter by district
 barcelona <- rep_data(district = "Barcelona_capital")
@@ -83,10 +103,16 @@ catalonia <- rep_data(region = "Cataluña")
 
 # Pipe-friendly
 rep_data(year = 1936) |>
-  dplyr::filter(turnout_real > 0.7)
+  dplyr::filter(turnout_real > 70)
 
 # Spatial object
 map_data <- rep_data(year = 1936, geometry = TRUE)
+
+# District-level vote shares, including 1931
+dist_1931 <- rep_data(year = 1931, level = "district")
+
+# District-level candidate detail (no geometry)
+candidates <- rep_data(year = 1936, level = "district", detail = "candidates")
 
 # 1933 Basque Country Statute referendum (tabular)
 ref <- rep_data(year = 1933, type = "referendum")

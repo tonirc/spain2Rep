@@ -3,14 +3,25 @@
 # Run this script manually whenever the source data changes:
 #   source("data-raw/process_data.R")
 #
-# Source files (not distributed with the package):
-#   Electoral data  : dataset_muni_vote_shares_1936_02.xlsx
+# Source files (not distributed with the package; from the Electoral Atlas
+# "Final Datasets" export):
+#   Municipality-level shares : dataset_muni_vote_shares.csv   (1933, 1936)
+#   District-level shares     : dataset_district_vote_shares.csv (1931, 1933, 1936)
+#   District-level candidates : dataset_district_raw_long.csv    (1931, 1933, 1936)
+#   Referendum (Basque Statute): estatuto_*_mun_1933_c.csv (Alava/Gipuzkoa/Bizkaia)
 #   Municipal map   : map_muni_es_1930.shp
-#   District maps   : map_cst_31_clean.shp, map_cst_33-36_clean.shp
+#   District maps   : map_cst_31_clean.shp (1931), map_cst_33-36_clean.shp (1933, 1936)
+#
+# Precinct-level files (dataset_precinct_long/wide.csv) and the raw
+# dataset_master_long.csv are intentionally NOT bundled: they are 100-260MB,
+# far beyond what an R package should ship, and there is no precinct-level
+# shapefile to map them against. They remain available as a future
+# download-on-demand feature if needed.
 #
 # Output: R/sysdata.rda (internal, not exported to package users)
 
-library(readxl)
+library(readr)
+library(tidyr)
 library(sf)
 library(dplyr)
 
@@ -25,43 +36,206 @@ MAPS_DIR <- file.path(
   "maps"
 )
 
-# ── 1. Electoral data (municipal vote shares, 1936) ───────────────────────────
-message("Reading electoral data...")
-df_raw <- read_excel(file.path(DATA_DIR, "dataset_muni_vote_shares_1936_02.xlsx"))
+# New source files use ";" as the field delimiter and "," as the decimal mark.
+eu_locale <- readr::locale(decimal_mark = ",", grouping_mark = "")
 
-df <- df_raw |>
-  rename(
-    cod_muni = cod_mun,
-    district = circuns,
-    region   = ccaa
-  )
-
-# ── 2. Municipal boundaries ───────────────────────────────────────────────────
+# ── 1. Municipal boundaries ───────────────────────────────────────────────────
 message("Reading municipal shapefile...")
 muni_shp <- st_read(file.path(MAPS_DIR, "map_muni_es_1930.shp"), quiet = TRUE) |>
   select(cod_ine, geometry) |>
   rename(cod_muni = cod_ine)
 
-# ── 3. Join: keep only municipalities present in both sources ─────────────────
-message("Joining electoral data with geometry...")
-spain2rep_1936 <- muni_shp |>
-  inner_join(as.data.frame(df), by = "cod_muni")
+if (any(!st_is_valid(muni_shp))) {
+  muni_shp <- st_make_valid(muni_shp)
+}
 
-if (any(!st_is_valid(spain2rep_1936))) {
-  spain2rep_1936 <- st_make_valid(spain2rep_1936)
+# ── 2. Municipality-level vote shares (1933, 1936) ────────────────────────────
+message("Reading municipality-level vote shares...")
+muni_raw <- read_delim(
+  file.path(DATA_DIR, "dataset_muni_vote_shares.csv"),
+  delim  = ";",
+  locale = eu_locale,
+  show_col_types = FALSE
+)
+
+# A handful of municipalities (e.g. cod_mun 16004 in 1933) carry two
+# conflicting sets of records with different `total_votes` totals. We keep
+# the higher-total_votes version deterministically so every platform row for
+# a given municipality-year stays internally consistent.
+safe_max <- function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
+
+muni_clean <- muni_raw |>
+  group_by(year, cod_mun) |>
+  filter(is.na(total_votes) | total_votes == safe_max(total_votes)) |>
+  ungroup()
+
+muni_scalar <- muni_clean |>
+  distinct(year, cod_mun, .keep_all = TRUE) |>
+  select(
+    ccaa, cod_ccaa, prov, cod_prov, prov_cap, island, PJ, PJ_cap,
+    elect_round, year, date, circuns, total_seats, majority_seats,
+    mun, cod_mun, elect, votant, elect_est, turnout_real, turnout_est,
+    total_votes, total_sections, missing_sections, completeness_pct,
+    data_source, first_platform
+  )
+
+muni_platform_wide <- muni_clean |>
+  filter(!is.na(platform_summ)) |>
+  select(
+    year, cod_mun, platform_summ,
+    sum_votes, mean_votes, pct_original, pct_sumbased, pct_meanbased, pct_combined
+  ) |>
+  pivot_wider(
+    id_cols   = c(year, cod_mun),
+    names_from = platform_summ,
+    values_from = c(sum_votes, mean_votes, pct_original, pct_sumbased, pct_meanbased, pct_combined),
+    names_glue  = "{.value}_{platform_summ}"
+  )
+
+muni_df <- muni_scalar |>
+  left_join(muni_platform_wide, by = c("year", "cod_mun")) |>
+  rename(region = ccaa, district = circuns, cod_muni = cod_mun) |>
+  mutate(cod_muni = sprintf("%05d", as.integer(cod_muni)))
+
+message("Joining municipality data with geometry...")
+spain2rep_muni <- muni_shp |>
+  inner_join(muni_df, by = "cod_muni")
+
+if (any(!st_is_valid(spain2rep_muni))) {
+  spain2rep_muni <- st_make_valid(spain2rep_muni)
 }
 
 message(sprintf(
-  "1936 dataset: %d municipalities, %d columns",
-  nrow(spain2rep_1936), ncol(spain2rep_1936)
+  "Municipality dataset: %d rows (years %s), %d columns",
+  nrow(spain2rep_muni),
+  paste(sort(unique(spain2rep_muni$year)), collapse = ", "),
+  ncol(spain2rep_muni)
 ))
 
-# ── 4. District boundaries ────────────────────────────────────────────────────
+# ── 3. District boundaries ────────────────────────────────────────────────────
 message("Reading district shapefiles...")
-spain2rep_dist_1931  <- st_read(file.path(MAPS_DIR, "map_cst_31_clean.shp"),     quiet = TRUE)
-spain2rep_dist_33_36 <- st_read(file.path(MAPS_DIR, "map_cst_33-36_clean.shp"),  quiet = TRUE)
+dist_1931_shp <- st_read(file.path(MAPS_DIR, "map_cst_31_clean.shp"), quiet = TRUE) |>
+  filter(!is.na(dist31))
 
-# ── 5. Basque Country Statute Referendum, 1933 ────────────────────────────────
+dist_3336_shp <- st_read(file.path(MAPS_DIR, "map_cst_33-36_clean.shp"), quiet = TRUE) |>
+  filter(!is.na(dist33_36))
+
+if (any(!st_is_valid(dist_1931_shp)))  dist_1931_shp  <- st_make_valid(dist_1931_shp)
+if (any(!st_is_valid(dist_3336_shp)))  dist_3336_shp  <- st_make_valid(dist_3336_shp)
+
+# The electoral CSVs spell districts as e.g. "Barcelona_capital" / "Alicante",
+# while the shapefiles use the co-official regional-language province names
+# and "(capital)"/"(provincia)" suffixes, e.g. "Barcelona (capital)" /
+# "Alacant". This crosswalk normalises the CSV spelling to the shapefile
+# spelling so the two can be joined by district name.
+district_name_overrides <- c(
+  "Alicante"             = "Alacant",
+  "Almeria"              = "Almería",
+  "Alava"                = "Araba",
+  "Baleares"             = "Balears",
+  "Caceres"              = "Cáceres",
+  "Cadiz"                = "Cádiz",
+  "Castellon"            = "Castelló",
+  "Cordoba"              = "Córdoba",
+  "Cordoba_capital"      = "Córdoba (capital)",
+  "Cordoba_provincia"    = "Córdoba (provincia)",
+  "Granada_capital"      = "Granada (capital)",
+  "Granada_provincia"    = "Granada (provincia)",
+  "Guipuzcoa"            = "Gipuzkoa",
+  "Jaen"                 = "Jaén",
+  "Leon"                 = "León",
+  "Malaga_capital"       = "Málaga (capital)",
+  "Malaga_provincia"     = "Málaga (provincia)",
+  "Sta_Cruz_de_Tenerife" = "Santa Cruz de Tenerife",
+  "Vizcaya_capital"      = "Bilbao",
+  "Vizcaya_provincia"    = "Bizkaia"
+)
+
+to_shapefile_district_name <- function(x) {
+  out <- district_name_overrides[x]
+  out <- ifelse(is.na(out), x, out)
+  out <- gsub("_capital$", " (capital)", out)
+  out <- gsub("_provincia$", " (provincia)", out)
+  gsub("_", " ", out)
+}
+
+# ── 4. District-level vote shares (1931, 1933, 1936) ──────────────────────────
+message("Reading district-level vote shares...")
+district_raw <- read_delim(
+  file.path(DATA_DIR, "dataset_district_vote_shares.csv"),
+  delim  = ";",
+  locale = eu_locale,
+  show_col_types = FALSE
+)
+
+district_scalar <- district_raw |>
+  distinct(year, circuns, .keep_all = TRUE) |>
+  select(
+    ccaa, cod_ccaa, prov, cod_prov, year, date, election_round, circuns,
+    total_seats, majority_seats, elect, votant, turnout, total_votes, data_source
+  )
+
+district_platform_wide <- district_raw |>
+  filter(!is.na(platform_summ)) |>
+  select(year, circuns, platform_summ, sum_votes, mean_votes, pct_sumbased, pct_meanbased, elected_candidates) |>
+  pivot_wider(
+    id_cols     = c(year, circuns),
+    names_from  = platform_summ,
+    values_from = c(sum_votes, mean_votes, pct_sumbased, pct_meanbased, elected_candidates),
+    names_glue  = "{.value}_{platform_summ}"
+  )
+
+district_df <- district_scalar |>
+  left_join(district_platform_wide, by = c("year", "circuns")) |>
+  rename(region = ccaa, district = circuns) |>
+  mutate(
+    cod_prov          = sprintf("%02d", as.integer(cod_prov)),
+    district_shp_name = to_shapefile_district_name(district)
+  )
+
+message("Joining district data with geometry...")
+spain2rep_district <- bind_rows(
+  dist_1931_shp |>
+    inner_join(
+      filter(district_df, year == 1931),
+      by = c("dist31" = "district_shp_name")
+    ) |>
+    select(-dist31),
+  dist_3336_shp |>
+    inner_join(
+      filter(district_df, year %in% c(1933, 1936)),
+      by = c("dist33_36" = "district_shp_name")
+    ) |>
+    select(-dist33_36)
+)
+
+message(sprintf(
+  "District dataset: %d rows (years %s), %d columns",
+  nrow(spain2rep_district),
+  paste(sort(unique(spain2rep_district$year)), collapse = ", "),
+  ncol(spain2rep_district)
+))
+
+# ── 5. District-level candidate detail (1931, 1933, 1936) ─────────────────────
+message("Reading district-level candidate data...")
+spain2rep_district_candidates <- read_delim(
+  file.path(DATA_DIR, "dataset_district_raw_long.csv"),
+  delim  = ";",
+  locale = eu_locale,
+  show_col_types = FALSE
+) |>
+  rename(region = ccaa, district = circuns) |>
+  mutate(cod_prov = sprintf("%02d", as.integer(cod_prov))) |>
+  tibble::as_tibble()
+
+message(sprintf(
+  "District candidate dataset: %d rows (years %s), %d columns",
+  nrow(spain2rep_district_candidates),
+  paste(sort(unique(spain2rep_district_candidates$year)), collapse = ", "),
+  ncol(spain2rep_district_candidates)
+))
+
+# ── 6. Basque Country Statute Referendum, 1933 ────────────────────────────────
 message("Reading 1933 referendum data...")
 
 REF_DIR <- file.path(
@@ -118,7 +292,7 @@ ref_raw$region   <- "País Vasco"
 ref_raw$year     <- 1933L
 ref_raw$cod_muni <- sprintf("%05d", as.integer(ref_raw$cod_muni))
 
-# Join with municipal geometry (same shapefile used for 1936)
+# Join with municipal geometry (same shapefile used for elections)
 spain2rep_ref_1933 <- muni_shp |>
   dplyr::inner_join(ref_raw, by = "cod_muni")
 
@@ -131,12 +305,12 @@ message(sprintf(
   nrow(spain2rep_ref_1933), ncol(spain2rep_ref_1933)
 ))
 
-# ── 6. Save as internal package data ─────────────────────────────────────────
+# ── 7. Save as internal package data ─────────────────────────────────────────
 message("Saving to R/sysdata.rda...")
 usethis::use_data(
-  spain2rep_1936,
-  spain2rep_dist_1931,
-  spain2rep_dist_33_36,
+  spain2rep_muni,
+  spain2rep_district,
+  spain2rep_district_candidates,
   spain2rep_ref_1933,
   internal  = TRUE,
   overwrite = TRUE

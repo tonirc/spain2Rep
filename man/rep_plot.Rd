@@ -4,7 +4,14 @@
 \alias{rep_plot}
 \title{Plot electoral variables on a map}
 \usage{
-rep_plot(data, variable, palette = "viridis", title = NULL, borders = TRUE)
+rep_plot(
+  data,
+  variable,
+  palette = "viridis",
+  title = NULL,
+  borders = TRUE,
+  district_borders = FALSE
+)
 }
 \arguments{
 \item{data}{An \code{sf} object returned by \code{\link[=rep_data]{rep_data()}} with \code{geometry = TRUE}.}
@@ -18,6 +25,15 @@ Default \code{"viridis"}.}
 \item{title}{Character. Plot title. Defaults to the variable name.}
 
 \item{borders}{Logical. Draw white polygon borders when \code{TRUE} (default).}
+
+\item{district_borders}{Logical. When \code{TRUE}, overlay electoral-district
+outlines (no fill) on top of the map. This is especially useful for
+municipality-level maps with clusters of missing data: without a
+district reference, an area with no data can look like the shapefile
+was clipped rather than simply missing values. The district layer is
+matched to the year of \code{data} (via a \code{year} column) when available,
+falling back to the most recent bundled district year otherwise.
+Default \code{FALSE}.}
 }
 \value{
 A \code{ggplot} object.
@@ -35,5 +51,8 @@ rep_plot(map_data, variable = "turnout_real")
 
 # Left-coalition vote share
 rep_plot(map_data, variable = "pct_combined_left_coalition")
+
+# Add district outlines so sparse/missing areas don't look clipped
+rep_plot(map_data, variable = "pct_combined_left_coalition", district_borders = TRUE)
 }
 }

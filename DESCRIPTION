@@ -1,6 +1,6 @@
 Package: spain2Rep
 Title: Access Electoral Atlas Data for the Spanish Second Republic
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person(given = "Toni", family = "Rodon", email = "toni.rodon@upf.edu", role = c("aut", "cre"))
 Description: Programmatic access to electoral and contextual data from the
@@ -22,9 +22,11 @@ Imports:
     tibble
 Suggests:
     knitr,
+    readr,
     readxl,
     rmarkdown,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    tidyr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://www.tonirodon.cat/second-republic-atlas/en/

@@ -10,7 +10,10 @@ rep_metadata()
 A named list with the following elements:
 \describe{
 \item{package}{Package name.}
-\item{available_years}{Integer vector of available election years.}
+\item{available_years}{Named list of integer vectors of available
+election years, one element per geographic \code{level}
+(\code{"municipality"}, \code{"district"}).}
+\item{available_referendums}{Integer vector of available referendum years.}
 \item{districts}{Character vector of available electoral districts.}
 \item{regions}{Character vector of available autonomous communities.}
 \item{source_project}{Name of the underlying data project.}

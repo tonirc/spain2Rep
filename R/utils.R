@@ -1,8 +1,12 @@
 utils::globalVariables("rep_fill_value")
 
 #' @keywords internal
-rep_available_years <- function() {
-  c(1936L)
+rep_available_years <- function(level = "municipality") {
+  switch(level,
+    municipality = c(1933L, 1936L),
+    district     = c(1931L, 1933L, 1936L),
+    cli::cli_abort("Unknown {.arg level}: {.val {level}}.")
+  )
 }
 
 #' @keywords internal

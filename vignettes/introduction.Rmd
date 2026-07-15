@@ -29,12 +29,14 @@ filter data, and one plotting function for quick maps.
 # remotes::install_github("tonirodon/spain2Rep")
 library(spain2Rep)
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 ```
 
 ```{r load-silent, include = FALSE}
 library(spain2Rep)
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 ```
 
@@ -45,16 +47,27 @@ package currently covers:
 
 ```{r metadata}
 meta <- rep_metadata()
-meta$available_years          # election years
+meta$available_years          # election years, by level
 meta$available_referendums    # referendum years
 meta$regions
 ```
 
 ## Loading data
 
+`rep_data()` covers two geographic levels for election data, set with the
+`level` argument:
+
+* `level = "municipality"` (default) — one row per municipality, years 1933
+  and 1936.
+* `level = "district"` — one row per electoral district, years 1931, 1933,
+  and 1936 (1931 is only available at the district level). Pass
+  `detail = "candidates"` to get one row per individual candidate instead of
+  platform-grouped shares (no geometry support in that case).
+
 ### Full dataset
 
-`rep_data()` with no arguments returns all available data as a tibble:
+`rep_data()` with no arguments returns the most recent municipality-level
+dataset as a tibble:
 
 ```{r full}
 data <- rep_data()
@@ -69,16 +82,18 @@ The object has one row per municipality. Key columns include:
 | `mun` | Municipality name |
 | `district` | Electoral circumscription |
 | `region` | Autonomous community |
-| `turnout_real` | Observed turnout (0–1) |
-| `pct_combined_left_coalition` | Left-coalition vote share (0–1) |
-| `pct_combined_right_coalition` | Right-coalition vote share (0–1) |
+| `turnout_real` | Observed turnout (0–100) |
+| `pct_combined_left_coalition` | Left-coalition vote share (0–100) |
+| `pct_combined_right_coalition` | Right-coalition vote share (0–100) |
 | `first_platform` | Coalition with the highest vote share |
 
 ### Filtering by year
 
 ```{r year}
 data_1936 <- rep_data(year = 1936)
+data_1933 <- rep_data(year = 1933)
 nrow(data_1936)
+nrow(data_1933)
 ```
 
 With the 1936 data in hand, we can look at the distribution of turnout across
@@ -144,7 +159,7 @@ count(catalonia, first_platform)
 
 ```{r pipe}
 rep_data(year = 1936) |>
-  filter(turnout_real > 0.75) |>
+  filter(turnout_real > 75) |>
   select(mun, district, region, turnout_real) |>
   arrange(desc(turnout_real)) |>
   head(10)
@@ -171,13 +186,19 @@ dim(map_data)   # rows = municipalities, cols = variables + geometry
 ```
 
 Pass the `sf` object directly to `rep_plot()` for a publication-ready choropleth.
-Here we map left-coalition vote share across all municipalities:
+Municipalities with missing data are shown in grey; when missing data clusters
+in one area, the grey patch can look like the shapefile was clipped rather
+than simply lacking values there. Set `district_borders = TRUE` to overlay
+electoral-district outlines (matched to the year of the data) as a visual
+reference, so it stays clear that the area is part of the map. Here we map
+left-coalition vote share across all municipalities:
 
 ```{r map-left, fig.height = 6}
 rep_plot(
   map_data,
-  variable = "pct_combined_left_coalition",
-  title    = "Left-coalition vote share, 1936"
+  variable         = "pct_combined_left_coalition",
+  title            = "Left-coalition vote share, 1936",
+  district_borders = TRUE
 )
 ```
 
@@ -187,8 +208,9 @@ municipality — to see the geographic divide at a glance:
 ```{r map-winner, fig.height = 6}
 rep_plot(
   map_data,
-  variable = "first_platform",
-  title    = "Winning coalition by municipality, 1936"
+  variable         = "first_platform",
+  title            = "Winning coalition by municipality, 1936",
+  district_borders = TRUE
 ) +
   scale_fill_manual(
     values = c(
@@ -211,13 +233,15 @@ rep_plot(
 ```
 
 Spatial filtering works exactly like tabular filtering. Here we zoom in on
-Cataluña and map turnout:
+Cataluña and map turnout; `district_borders = TRUE` keeps the map correctly
+zoomed to Cataluña rather than snapping back out to all of Spain:
 
 ```{r map-catalonia, fig.height = 5}
 rep_data(year = 1936, region = "Cataluña", geometry = TRUE) |>
   rep_plot(
-    variable = "turnout_real",
-    title    = "Turnout in Cataluña, 1936"
+    variable         = "turnout_real",
+    title            = "Turnout in Cataluña, 1936",
+    district_borders = TRUE
   )
 ```
 
@@ -225,9 +249,72 @@ Because `rep_plot()` returns a `ggplot` object, you can extend it with any
 `ggplot2` layer:
 
 ```{r map-extend, fig.height = 6}
-rep_plot(map_data, variable = "turnout_real", title = "Turnout, 1936") +
+rep_plot(
+  map_data,
+  variable         = "turnout_real",
+  title            = "Turnout, 1936",
+  district_borders = TRUE
+) +
   theme_void() +
   theme(legend.position = "bottom")
+```
+
+## District-level data
+
+Alongside municipality-level results, the package bundles vote shares for
+each electoral **district** (`circunscripción`). This is the only level at
+which 1931 data is available, since digitised candidate-level results only
+exist for 1933 and 1936 at the municipality level.
+
+```{r district-level}
+dist_1931 <- rep_data(year = 1931, level = "district")
+glimpse(dist_1931)
+```
+
+District-level share columns follow the same `<statistic>_<platform>` naming
+convention as the municipality level, but use `pct_sumbased_<platform>`
+rather than `pct_combined_<platform>` (there is no `pct_original`/`pct_combined`
+variant at the district level):
+
+```{r district-plot-shares, fig.height = 5}
+dist_1931 |>
+  select(district, starts_with("pct_sumbased_")) |>
+  pivot_longer(starts_with("pct_sumbased_"), names_prefix = "pct_sumbased_",
+               names_to = "platform", values_to = "pct") |>
+  filter(!is.na(pct), pct > 0) |>
+  ggplot(aes(x = reorder(district, pct, FUN = max), y = pct, fill = platform)) +
+  geom_col() +
+  coord_flip() +
+  labs(x = NULL, y = "Vote share", fill = "Platform",
+       title = "District-level vote shares, 1931") +
+  theme_minimal() +
+  theme(legend.position = "bottom", axis.text.y = element_text(size = 5))
+```
+
+Set `geometry = TRUE` to get district polygons for mapping, just like at the
+municipality level:
+
+```{r district-map, fig.height = 6}
+dist_1931_map <- rep_data(year = 1931, level = "district", geometry = TRUE)
+
+rep_plot(
+  dist_1931_map,
+  variable = "pct_sumbased_broad_republican_socialist_coalition",
+  title    = "Republican-Socialist coalition vote share by district, 1931"
+)
+```
+
+For finer-grained analysis, `detail = "candidates"` returns one row per
+individual candidate (no geometry, since a choropleth needs one value per
+polygon):
+
+```{r district-candidates}
+candidates_1936 <- rep_data(year = 1936, level = "district", detail = "candidates")
+candidates_1936 |>
+  filter(district == "Barcelona_provincia") |>
+  select(full_cand_name, party_short, platform_summ, votes, elected_status) |>
+  arrange(desc(votes)) |>
+  head(10)
 ```
 
 ## Referendum data
@@ -281,8 +368,9 @@ ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
 
 rep_plot(
   ref_map,
-  variable = "pct_favorable",
-  title    = "Support for the Basque Statute, 1933"
+  variable         = "pct_favorable",
+  title            = "Support for the Basque Statute, 1933",
+  district_borders = TRUE
 )
 ```
 
