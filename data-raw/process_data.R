@@ -305,13 +305,157 @@ message(sprintf(
   nrow(spain2rep_ref_1933), ncol(spain2rep_ref_1933)
 ))
 
-# ── 7. Save as internal package data ─────────────────────────────────────────
+# ── 7. Galicia Statute Referendum, 1936 ───────────────────────────────────────
+message("Reading 1936 Galicia referendum data...")
+
+GAL_REF_DIR <- file.path(
+  "/Users/tonirodon/Library/CloudStorage",
+  "GoogleDrive-toni.rodon@upf.edu/My Drive/Recerca/Second_Republic",
+  "Datasets/Referendums/Galícia"
+)
+
+gal_raw <- read.csv(
+  file.path(GAL_REF_DIR, "galicia_1936_referendum.csv"),
+  stringsAsFactors = FALSE
+)
+
+# The source file has no municipality code or province column, only the
+# historical/exonym spelling used by the archive (e.g. "Corunha" for
+# A Coruña, "Orense" for Ourense, "Puentedeume" for Pontedeume). Province is
+# recovered from the companion archive workbook, which lists the same 333
+# municipalities (in the same order) grouped by province; "Miño" and
+# "Nieves" were added to the CSV after the workbook was produced and are
+# assigned their (verified) province by hand.
+gal_xlsx <- readxl::read_excel(
+  file.path(GAL_REF_DIR, "Statute of Galicia, 1936 (dades arxiu USC).xlsx"),
+  sheet = "Hoja2"
+)
+
+gal_province_lookup <- c(
+  Corunha    = "Coruña, A",
+  Lugo       = "Lugo",
+  Orense     = "Ourense",
+  Pontevedra = "Pontevedra"
+)
+
+gal_new_rows <- gal_raw$municipality %in% c("Miño", "Nieves")
+stopifnot(sum(!gal_new_rows) == nrow(gal_xlsx))
+
+gal_raw$prov_shp <- NA_character_
+gal_raw$prov_shp[!gal_new_rows] <- gal_province_lookup[gal_xlsx$p.name]
+gal_raw$prov_shp[gal_raw$municipality == "Miño"]   <- "Coruña, A"
+gal_raw$prov_shp[gal_raw$municipality == "Nieves"] <- "Pontevedra"
+stopifnot(!anyNA(gal_raw$prov_shp))
+
+gal_shp_names <- st_read(file.path(MAPS_DIR, "map_muni_es_1930.shp"), quiet = TRUE) |>
+  st_drop_geometry() |>
+  filter(prov %in% unname(gal_province_lookup)) |>
+  select(prov, muni, cod_ine)
+
+# Normalise both sides for fuzzy matching: strip accents, lowercase, and
+# undo the archive's "nh"/"lh" digraphs (its rendering of ñ/ll).
+gal_normalise <- function(x) {
+  x <- stringi::stri_trans_general(x, "Latin-ASCII")
+  x <- tolower(x)
+  x <- gsub("nh", "n", x)
+  x <- gsub("lh", "ll", x)
+  gsub("[^a-z]", "", x)
+}
+
+gal_shp_names$norm <- gal_normalise(gal_shp_names$muni)
+gal_raw$norm        <- gal_normalise(gal_raw$municipality)
+
+gal_best_match <- function(name, norm, province) {
+  cand <- gal_shp_names[gal_shp_names$prov == province, ]
+  d    <- stringdist::stringdist(norm, cand$norm, method = "jw", p = 0.1)
+  cand$muni[which.min(d)]
+}
+
+gal_raw$muni_shp_name <- mapply(
+  gal_best_match, gal_raw$municipality, gal_raw$norm, gal_raw$prov_shp
+)
+
+# The nearest-neighbour match above resolves ~90% of names correctly (it
+# mainly has to undo systematic historical respellings, e.g.
+# "Puente-" -> "Ponte-", "Villa-" -> "Vila-", "Puebla" -> "A Pobra"). A
+# number of municipalities were renamed or merged into a neighbour between
+# 1936 and today in a way plain string distance gets wrong (or several
+# archive names collide on one modern name); those are corrected here by
+# hand, cross-checked against the shapefile's municipality list.
+gal_reassign <- c(
+  Cabana                     = "Cabana de Bergantiños",
+  Son                        = "Porto do Son",
+  Santiago                   = "Santiago de Compostela",
+  "Puebla del Brollon"       = "A Pobra do Brollón",
+  Nogales                    = "As Nogais",
+  "San Vicente de Rabade"    = "Rábade",
+  Caurel                     = "Folgoso do Courel",
+  Barco                      = "O Barco de Valdeorras",
+  Carballeda                 = "Carballeda de Valdeorras",
+  Cea                        = "San Cristovo de Cea",
+  Villamartin                = "Vilamartín de Valdeorras",
+  Puentecesures              = "Pontecesures",
+  "Puente-Caldelas"          = "Ponte Caldelas",
+  Puenteareas                = "Ponteareas"
+)
+gal_raw$muni_shp_name[match(names(gal_reassign), gal_raw$municipality)] <- gal_reassign
+
+# These municipalities cannot be confidently matched to a 1930-shapefile
+# polygon: they were annexed by a neighbour before 1936 (e.g. "Bouzas" into
+# Vigo in 1904), created only after 1936 (e.g. "A Pontenova" in 1943), refer
+# to a parish rather than an independent municipality (e.g. "Carinho"), or
+# are otherwise unresolved duplicate/ambiguous archive entries. They are
+# kept in the tabular data with their original reported values but have no
+# geometry. See package README/PR notes for the full list if a
+# ground-truth crosswalk becomes available.
+gal_drop <- c(
+  "Bujan", "Carinho", "Conjo", "Oza de los Rios", "Castro",
+  "Burela", "Pontenova", "Ribera de Piquin", "Riobarba", "Trasparga", "Villamea",
+  "Moreiras", "Rio", "Freas de Eiras", "Villamea de Ramiranes", "Villanueva de los Infantes",
+  "Bouzas", "Carril", "Carbia", "Setados", "Villajuan"
+)
+gal_raw$muni_shp_name[gal_raw$municipality %in% gal_drop] <- NA_character_
+
+stopifnot(
+  "Unexpected duplicate municipality-to-geometry matches in Galicia crosswalk" =
+    !anyDuplicated(stats::na.omit(gal_raw$muni_shp_name))
+)
+
+gal_df <- gal_raw |>
+  left_join(
+    gal_shp_names |> select(muni, cod_ine),
+    by = c("muni_shp_name" = "muni")
+  ) |>
+  transmute(
+    cod_muni    = cod_ine,
+    municipality,
+    province    = dplyr::recode(prov_shp, "Coruña, A" = "A Coruña"),
+    region      = "Galicia",
+    year        = 1936L,
+    perc_ayes, perc_nay, perc_blank, perc_turnout
+  )
+
+spain2rep_ref_1936 <- muni_shp |>
+  right_join(gal_df, by = "cod_muni")
+
+gal_has_geom <- !is.na(spain2rep_ref_1936$cod_muni)
+if (any(!sf::st_is_valid(spain2rep_ref_1936[gal_has_geom, ]))) {
+  spain2rep_ref_1936[gal_has_geom, ] <- sf::st_make_valid(spain2rep_ref_1936[gal_has_geom, ])
+}
+
+message(sprintf(
+  "1936 Galicia referendum dataset: %d municipalities (%d without a matched geometry), %d columns",
+  nrow(spain2rep_ref_1936), sum(is.na(spain2rep_ref_1936$cod_muni)), ncol(spain2rep_ref_1936)
+))
+
+# ── 8. Save as internal package data ─────────────────────────────────────────
 message("Saving to R/sysdata.rda...")
 usethis::use_data(
   spain2rep_muni,
   spain2rep_district,
   spain2rep_district_candidates,
   spain2rep_ref_1933,
+  spain2rep_ref_1936,
   internal  = TRUE,
   overwrite = TRUE
 )

@@ -93,3 +93,21 @@ test_that("rep_data referendum type is unaffected by level/detail", {
   expect_true(nrow(ref) > 0)
   expect_true(all(c("cod_muni", "region") %in% names(ref)))
 })
+
+test_that("rep_data supports the 1936 Galicia referendum", {
+  ref <- rep_data(year = 1936, type = "referendum")
+
+  expect_true(nrow(ref) > 0)
+  expect_false(inherits(ref, "sf"))
+  expect_true(all(c("cod_muni", "municipality", "province", "region") %in% names(ref)))
+  expect_true(all(ref$region == "Galicia"))
+})
+
+test_that("rep_data 1936 referendum supports geometry and region filtering", {
+  ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
+  expect_s3_class(ref_map, "sf")
+
+  ref_ourense <- rep_data(year = 1936, type = "referendum", region = "Galicia") |>
+    dplyr::filter(province == "Ourense")
+  expect_true(nrow(ref_ourense) > 0)
+})

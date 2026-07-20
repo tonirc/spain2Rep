@@ -18,8 +18,9 @@ rep_data(
 \arguments{
 \item{year}{Integer. Year of the event. Election years depend on \code{level}:
 \code{1933} or \code{1936} for \code{level = "municipality"}; \code{1931}, \code{1933}, or \code{1936}
-for \code{level = "district"}. Referendum years: \code{1933}. Defaults to the most
-recent available year for the requested \code{type}/\code{level}.}
+for \code{level = "district"}. Referendum years: \code{1933} (País Vasco) or
+\code{1936} (Galicia). Defaults to the most recent available year for the
+requested \code{type}/\code{level}.}
 
 \item{district}{Character. Electoral district name. Must match a value in
 the \code{district} column (not applicable to referendum data). Case-sensitive.}
@@ -70,19 +71,23 @@ candidate is returned instead (\code{idcand1}, \code{full_cand_name}, \code{part
 bundled geometry.}
 }
 
-\strong{Referendum data} (\code{type = "referendum"}) — key columns:
+\strong{Referendum data} (\code{type = "referendum"}) covers two statute
+referendums, each with its own source-native columns:
 \describe{
-\item{cod_muni}{INE municipality code.}
-\item{municipio}{Municipality name.}
-\item{province}{Province (e.g. \code{"Álava"}, \code{"Gipuzkoa"}, \code{"Bizkaia"}).}
-\item{region}{Autonomous community (\code{"País Vasco"}).}
-\item{n_electores}{Registered voters.}
-\item{favorable}{Votes in favour.}
-\item{adverso}{Votes against.}
-\item{blanco}{Blank votes.}
-\item{nulo}{Null votes (NA for Álava).}
-\item{pct_favorable}{Percentage of valid votes in favour.}
-\item{pct_participacion}{Turnout percentage.}
+\item{1933 (\code{municipio}, País Vasco)}{\code{cod_muni} (INE municipality
+code), \code{municipio} (municipality name), \code{province} (\code{"Álava"},
+\code{"Gipuzkoa"}, or \code{"Bizkaia"}), \code{region} (\code{"País Vasco"}),
+\code{n_electores} (registered voters), \code{favorable}/\code{adverso}/\code{blanco}/
+\code{nulo} (vote counts; \code{nulo} is NA for Álava), and
+\code{pct_favorable}/\code{pct_adverso}/\code{pct_blanco}/\code{pct_nulo}/
+\code{pct_participacion} (percentages).}
+\item{1936 (\code{municipality}, Galicia)}{\code{cod_muni}, \code{municipality},
+\code{province} (\code{"A Coruña"}, \code{"Lugo"}, \code{"Ourense"}, or \code{"Pontevedra"}),
+\code{region} (\code{"Galicia"}), and \code{perc_ayes}/\code{perc_nay}/\code{perc_blank}/
+\code{perc_turnout} (percentages). 21 of 335 municipalities have no
+bundled geometry (annexed by a neighbour before 1936, created after
+1936, or otherwise not resolvable to a 1930-shapefile polygon); they
+are still returned when \code{geometry = FALSE}.}
 }
 
 Use \code{\link[=rep_metadata]{rep_metadata()}} to see all available years, districts, and regions.
@@ -122,5 +127,8 @@ ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
 
 # Filter referendum by region
 ref_pv <- rep_data(year = 1933, type = "referendum", region = "País Vasco")
+
+# 1936 Galicia Statute referendum
+ref_gal <- rep_data(year = 1936, type = "referendum")
 }
 }

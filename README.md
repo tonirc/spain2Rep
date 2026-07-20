@@ -28,6 +28,7 @@ https://www.tonirodon.cat/second-republic-atlas/en/
 
 **Referendums** (municipal level):
 - 1933 Basque Country Statute ✓ available
+- 1936 Galicia Statute ✓ available
 
 Approximately 9,000 municipalities and 60 electoral districts, years covered: 1931–1936. Precinct-level raw results exist in the underlying Atlas but are not bundled with this package (they are far larger than a package should ship and have no matching precinct-level map).
 
@@ -58,6 +59,11 @@ candidates_1936 <- rep_data(year = 1936, level = "district", detail = "candidate
 ref_1933     <- rep_data(year = 1933, type = "referendum")
 ref_map_1933 <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
 rep_plot(ref_map_1933, variable = "pct_favorable")
+
+# 1936 Galicia Statute referendum
+ref_1936     <- rep_data(year = 1936, type = "referendum")
+ref_map_1936 <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
+rep_plot(ref_map_1936, variable = "perc_ayes")
 ```
 
 ## Acknowledgments

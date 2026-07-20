@@ -11,7 +11,7 @@ rep_available_years <- function(level = "municipality") {
 
 #' @keywords internal
 rep_available_referendums <- function() {
-  c(1933L)
+  c(1933L, 1936L)
 }
 
 #' @importFrom cli cli_abort
