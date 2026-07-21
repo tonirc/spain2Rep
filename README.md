@@ -21,14 +21,15 @@ https://www.tonirodon.cat/second-republic-atlas/en/
 ### Electoral Atlas of the Spanish Second Republic
 
 **Elections, municipality level** (`rep_data(level = "municipality")`, vote shares grouped by ideological platform):
-- 1933, 1936 ✓ available
+- 1936 ✓ available
+- 1933 not yet released
 
 **Elections, district level** (`rep_data(level = "district")`, vote shares grouped by platform, plus optional `detail = "candidates"` for individual candidates):
 - 1931, 1933, 1936 ✓ available
 
 **Referendums** (municipal level):
-- 1933 Basque Country Statute ✓ available
 - 1936 Galicia Statute ✓ available
+- 1933 Basque Country Statute not yet released
 
 Approximately 9,000 municipalities and 60 electoral districts, years covered: 1931–1936. Precinct-level raw results exist in the underlying Atlas but are not bundled with this package (they are far larger than a package should ship and have no matching precinct-level map).
 
@@ -54,11 +55,6 @@ dist_1931 <- rep_data(year = 1931, level = "district")
 
 # District-level candidate detail (no geometry)
 candidates_1936 <- rep_data(year = 1936, level = "district", detail = "candidates")
-
-# 1933 Basque Country Statute referendum
-ref_1933     <- rep_data(year = 1933, type = "referendum")
-ref_map_1933 <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
-rep_plot(ref_map_1933, variable = "pct_favorable")
 
 # 1936 Galicia Statute referendum
 ref_1936     <- rep_data(year = 1936, type = "referendum")

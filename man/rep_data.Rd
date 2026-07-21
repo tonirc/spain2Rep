@@ -17,10 +17,9 @@ rep_data(
 }
 \arguments{
 \item{year}{Integer. Year of the event. Election years depend on \code{level}:
-\code{1933} or \code{1936} for \code{level = "municipality"}; \code{1931}, \code{1933}, or \code{1936}
-for \code{level = "district"}. Referendum years: \code{1933} (País Vasco) or
-\code{1936} (Galicia). Defaults to the most recent available year for the
-requested \code{type}/\code{level}.}
+\code{1936} for \code{level = "municipality"}; \code{1931}, \code{1933}, or \code{1936} for
+\code{level = "district"}. Referendum years: \code{1936} (Galicia). Defaults to
+the most recent available year for the requested \code{type}/\code{level}.}
 
 \item{district}{Character. Electoral district name. Must match a value in
 the \code{district} column (not applicable to referendum data). Case-sensitive.}
@@ -55,12 +54,12 @@ package; no internet connection is required.
 \strong{Election data} (\code{type = "election"}, default) is available at two
 geographic levels, controlled by \code{level}:
 \describe{
-\item{\code{"municipality"}}{One row per municipality (years 1933, 1936),
-with vote shares grouped by ideological platform
-(\code{platform_summ}). Key columns: \code{cod_muni} (INE municipality code),
-\code{district} (electoral circumscription, e.g. \code{"Barcelona_capital"}),
-\code{region} (autonomous community), \code{turnout_real} (0-100),
-and, for each platform, \verb{pct_combined_<platform>} (0-100).}
+\item{\code{"municipality"}}{One row per municipality (year 1936), with
+vote shares grouped by ideological platform (\code{platform_summ}). Key
+columns: \code{cod_muni} (INE municipality code), \code{district} (electoral
+circumscription, e.g. \code{"Barcelona_capital"}), \code{region} (autonomous
+community), \code{turnout_real} (0-100), and, for each platform,
+\verb{pct_combined_<platform>} (0-100).}
 \item{\code{"district"}}{One row per electoral district (years 1931, 1933,
 1936). With \code{detail = "shares"} (default), vote shares are grouped
 by platform, mirroring the municipality-level columns but using
@@ -71,16 +70,9 @@ candidate is returned instead (\code{idcand1}, \code{full_cand_name}, \code{part
 bundled geometry.}
 }
 
-\strong{Referendum data} (\code{type = "referendum"}) covers two statute
-referendums, each with its own source-native columns:
+\strong{Referendum data} (\code{type = "referendum"}) currently covers the 1936
+Galicia Statute referendum:
 \describe{
-\item{1933 (\code{municipio}, País Vasco)}{\code{cod_muni} (INE municipality
-code), \code{municipio} (municipality name), \code{province} (\code{"Álava"},
-\code{"Gipuzkoa"}, or \code{"Bizkaia"}), \code{region} (\code{"País Vasco"}),
-\code{n_electores} (registered voters), \code{favorable}/\code{adverso}/\code{blanco}/
-\code{nulo} (vote counts; \code{nulo} is NA for Álava), and
-\code{pct_favorable}/\code{pct_adverso}/\code{pct_blanco}/\code{pct_nulo}/
-\code{pct_participacion} (percentages).}
 \item{1936 (\code{municipality}, Galicia)}{\code{cod_muni}, \code{municipality},
 \code{province} (\code{"A Coruña"}, \code{"Lugo"}, \code{"Ourense"}, or \code{"Pontevedra"}),
 \code{region} (\code{"Galicia"}), and \code{perc_ayes}/\code{perc_nay}/\code{perc_blank}/
@@ -98,7 +90,7 @@ Use \code{\link[=rep_metadata]{rep_metadata()}} to see all available years, dist
 data <- rep_data()
 
 # Filter by year
-data_1933 <- rep_data(year = 1933)
+data_1936 <- rep_data(year = 1936)
 
 # Filter by district
 barcelona <- rep_data(district = "Barcelona_capital")
@@ -119,16 +111,13 @@ dist_1931 <- rep_data(year = 1931, level = "district")
 # District-level candidate detail (no geometry)
 candidates <- rep_data(year = 1936, level = "district", detail = "candidates")
 
-# 1933 Basque Country Statute referendum (tabular)
-ref <- rep_data(year = 1933, type = "referendum")
+# 1936 Galicia Statute referendum (tabular)
+ref <- rep_data(year = 1936, type = "referendum")
 
-# 1933 referendum with geometry
-ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+# 1936 referendum with geometry
+ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
 
 # Filter referendum by region
-ref_pv <- rep_data(year = 1933, type = "referendum", region = "País Vasco")
-
-# 1936 Galicia Statute referendum
-ref_gal <- rep_data(year = 1936, type = "referendum")
+ref_gal <- rep_data(year = 1936, type = "referendum", region = "Galicia")
 }
 }

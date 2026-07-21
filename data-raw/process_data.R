@@ -5,12 +5,20 @@
 #
 # Source files (not distributed with the package; from the Electoral Atlas
 # "Final Datasets" export):
-#   Municipality-level shares : dataset_muni_vote_shares.csv   (1933, 1936)
+#   Municipality-level shares : dataset_muni_vote_shares.csv   (1936 bundled;
+#                                1933 rows are dropped, see step 2 below)
 #   District-level shares     : dataset_district_vote_shares.csv (1931, 1933, 1936)
 #   District-level candidates : dataset_district_raw_long.csv    (1931, 1933, 1936)
 #   Referendum (Basque Statute): estatuto_*_mun_1933_c.csv (Alava/Gipuzkoa/Bizkaia)
+#                                -- read but NOT bundled; see step 6 below
 #   Municipal map   : map_muni_es_1930.shp
 #   District maps   : map_cst_31_clean.shp (1931), map_cst_33-36_clean.shp (1933, 1936)
+#
+# Municipality-level 1933 election results and the 1933 Basque Country
+# Statute referendum are excluded from the bundled data: that source data is
+# not yet ready for public release. District-level 1933 election data is
+# unaffected and remains bundled. Remove the exclusions below once the
+# municipality-level 1933 data and the 1933 referendum are ready.
 #
 # Precinct-level files (dataset_precinct_long/wide.csv) and the raw
 # dataset_master_long.csv are intentionally NOT bundled: they are 100-260MB,
@@ -99,7 +107,11 @@ muni_df <- muni_scalar |>
 
 message("Joining municipality data with geometry...")
 spain2rep_muni <- muni_shp |>
-  inner_join(muni_df, by = "cod_muni")
+  inner_join(muni_df, by = "cod_muni") |>
+  # Municipality-level 1933 election data is not yet ready for public
+  # release; only 1936 is bundled at this level (district-level 1933 is
+  # unaffected, see step 4 below).
+  filter(year != 1933)
 
 if (any(!st_is_valid(spain2rep_muni))) {
   spain2rep_muni <- st_make_valid(spain2rep_muni)
@@ -236,6 +248,8 @@ message(sprintf(
 ))
 
 # ── 6. Basque Country Statute Referendum, 1933 ────────────────────────────────
+# Computed for completeness but intentionally NOT bundled (see step 8): this
+# source data is not yet ready for public release.
 message("Reading 1933 referendum data...")
 
 REF_DIR <- file.path(
@@ -449,12 +463,13 @@ message(sprintf(
 ))
 
 # ── 8. Save as internal package data ─────────────────────────────────────────
+# spain2rep_ref_1933 (built in step 6) is intentionally excluded: the 1933
+# Basque Country Statute referendum data is not yet ready for public release.
 message("Saving to R/sysdata.rda...")
 usethis::use_data(
   spain2rep_muni,
   spain2rep_district,
   spain2rep_district_candidates,
-  spain2rep_ref_1933,
   spain2rep_ref_1936,
   internal  = TRUE,
   overwrite = TRUE

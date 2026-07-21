@@ -57,10 +57,9 @@ meta$regions
 `rep_data()` covers two geographic levels for election data, set with the
 `level` argument:
 
-* `level = "municipality"` (default) — one row per municipality, years 1933
-  and 1936.
+* `level = "municipality"` (default) — one row per municipality, year 1936.
 * `level = "district"` — one row per electoral district, years 1931, 1933,
-  and 1936 (1931 is only available at the district level). Pass
+  and 1936 (1931 and 1933 are only available at the district level). Pass
   `detail = "candidates"` to get one row per individual candidate instead of
   platform-grouped shares (no geometry support in that case).
 
@@ -91,9 +90,7 @@ The object has one row per municipality. Key columns include:
 
 ```{r year}
 data_1936 <- rep_data(year = 1936)
-data_1933 <- rep_data(year = 1933)
 nrow(data_1936)
-nrow(data_1933)
 ```
 
 With the 1936 data in hand, we can look at the distribution of turnout across
@@ -263,8 +260,8 @@ rep_plot(
 
 Alongside municipality-level results, the package bundles vote shares for
 each electoral **district** (`circunscripción`). This is the only level at
-which 1931 data is available, since digitised candidate-level results only
-exist for 1933 and 1936 at the municipality level.
+which 1931 and 1933 data are available, since municipality-level results are
+currently bundled for 1936 only.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")
@@ -319,15 +316,15 @@ candidates_1936 |>
 
 ## Referendum data
 
-In addition to election results, the package includes referendum data. The first
-available referendum is the **1933 Basque Country Statute** (*Estatuto de
-Autonomía del País Vasco*), covering 281 municipalities across Álava, Gipuzkoa,
-and Bizkaia.
+In addition to election results, the package includes referendum data. The
+available referendum is the **1936 Galicia Statute** (*Estatuto de Autonomía
+de Galicia*), covering 335 municipalities across A Coruña, Lugo, Ourense, and
+Pontevedra.
 
 Use `type = "referendum"` to access it:
 
 ```{r referendum-tabular}
-ref <- rep_data(year = 1933, type = "referendum")
+ref <- rep_data(year = 1936, type = "referendum")
 glimpse(ref)
 ```
 
@@ -336,40 +333,40 @@ Key columns differ from election data:
 | Column | Description |
 |---|---|
 | `cod_muni` | INE municipality code |
-| `municipio` | Municipality name |
-| `province` | Province (Álava, Gipuzkoa, Bizkaia) |
-| `region` | Autonomous community (`"País Vasco"`) |
-| `n_electores` | Registered voters |
-| `favorable` | Votes in favour |
-| `adverso` | Votes against |
-| `blanco` | Blank votes |
-| `nulo` | Null votes |
-| `pct_favorable` | Percentage in favour |
-| `pct_participacion` | Turnout percentage |
+| `municipality` | Municipality name |
+| `province` | Province (A Coruña, Lugo, Ourense, Pontevedra) |
+| `region` | Autonomous community (`"Galicia"`) |
+| `perc_ayes` | Percentage in favour |
+| `perc_nay` | Percentage against |
+| `perc_blank` | Percentage blank |
+| `perc_turnout` | Turnout percentage |
 
 The result was an overwhelming endorsement of the statute. We can look at the
 distribution of support across municipalities:
 
 ```{r referendum-histogram, fig.height = 4}
-ggplot(ref, aes(x = pct_favorable)) +
-  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+ggplot(ref, aes(x = perc_ayes)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white", na.rm = TRUE) +
   labs(
     x     = "% votes in favour",
     y     = "Number of municipalities",
-    title = "Support for the Basque Statute by municipality, 1933"
+    title = "Support for the Galicia Statute by municipality, 1936"
   ) +
   theme_minimal()
 ```
 
-Referendum data also supports `geometry = TRUE`:
+Referendum data also supports `geometry = TRUE`. 21 of the 335 municipalities
+have no bundled geometry (annexed by a neighbour before 1936, created after
+1936, or otherwise not resolvable to a 1930-shapefile polygon), so they are
+dropped from the map but remain in the tabular data:
 
 ```{r referendum-map, fig.height = 5}
-ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
 
 rep_plot(
   ref_map,
-  variable         = "pct_favorable",
-  title            = "Support for the Basque Statute, 1933",
+  variable         = "perc_ayes",
+  title            = "Support for the Galicia Statute, 1936",
   district_borders = TRUE
 )
 ```

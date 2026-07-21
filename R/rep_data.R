@@ -7,12 +7,12 @@
 #' **Election data** (`type = "election"`, default) is available at two
 #' geographic levels, controlled by `level`:
 #' \describe{
-#'   \item{`"municipality"`}{One row per municipality (years 1933, 1936),
-#'     with vote shares grouped by ideological platform
-#'     (`platform_summ`). Key columns: `cod_muni` (INE municipality code),
-#'     `district` (electoral circumscription, e.g. `"Barcelona_capital"`),
-#'     `region` (autonomous community), `turnout_real` (0-100),
-#'     and, for each platform, `pct_combined_<platform>` (0-100).}
+#'   \item{`"municipality"`}{One row per municipality (year 1936), with
+#'     vote shares grouped by ideological platform (`platform_summ`). Key
+#'     columns: `cod_muni` (INE municipality code), `district` (electoral
+#'     circumscription, e.g. `"Barcelona_capital"`), `region` (autonomous
+#'     community), `turnout_real` (0-100), and, for each platform,
+#'     `pct_combined_<platform>` (0-100).}
 #'   \item{`"district"`}{One row per electoral district (years 1931, 1933,
 #'     1936). With `detail = "shares"` (default), vote shares are grouped
 #'     by platform, mirroring the municipality-level columns but using
@@ -23,16 +23,9 @@
 #'     bundled geometry.}
 #' }
 #'
-#' **Referendum data** (`type = "referendum"`) covers two statute
-#' referendums, each with its own source-native columns:
+#' **Referendum data** (`type = "referendum"`) currently covers the 1936
+#' Galicia Statute referendum:
 #' \describe{
-#'   \item{1933 (`municipio`, País Vasco)}{`cod_muni` (INE municipality
-#'     code), `municipio` (municipality name), `province` (`"Álava"`,
-#'     `"Gipuzkoa"`, or `"Bizkaia"`), `region` (`"País Vasco"`),
-#'     `n_electores` (registered voters), `favorable`/`adverso`/`blanco`/
-#'     `nulo` (vote counts; `nulo` is NA for Álava), and
-#'     `pct_favorable`/`pct_adverso`/`pct_blanco`/`pct_nulo`/
-#'     `pct_participacion` (percentages).}
 #'   \item{1936 (`municipality`, Galicia)}{`cod_muni`, `municipality`,
 #'     `province` (`"A Coruña"`, `"Lugo"`, `"Ourense"`, or `"Pontevedra"`),
 #'     `region` (`"Galicia"`), and `perc_ayes`/`perc_nay`/`perc_blank`/
@@ -45,10 +38,9 @@
 #' Use [rep_metadata()] to see all available years, districts, and regions.
 #'
 #' @param year Integer. Year of the event. Election years depend on `level`:
-#'   `1933` or `1936` for `level = "municipality"`; `1931`, `1933`, or `1936`
-#'   for `level = "district"`. Referendum years: `1933` (País Vasco) or
-#'   `1936` (Galicia). Defaults to the most recent available year for the
-#'   requested `type`/`level`.
+#'   `1936` for `level = "municipality"`; `1931`, `1933`, or `1936` for
+#'   `level = "district"`. Referendum years: `1936` (Galicia). Defaults to
+#'   the most recent available year for the requested `type`/`level`.
 #' @param district Character. Electoral district name. Must match a value in
 #'   the `district` column (not applicable to referendum data). Case-sensitive.
 #' @param region Character. Autonomous community name. Must match a value in
@@ -78,7 +70,7 @@
 #' data <- rep_data()
 #'
 #' # Filter by year
-#' data_1933 <- rep_data(year = 1933)
+#' data_1936 <- rep_data(year = 1936)
 #'
 #' # Filter by district
 #' barcelona <- rep_data(district = "Barcelona_capital")
@@ -99,17 +91,14 @@
 #' # District-level candidate detail (no geometry)
 #' candidates <- rep_data(year = 1936, level = "district", detail = "candidates")
 #'
-#' # 1933 Basque Country Statute referendum (tabular)
-#' ref <- rep_data(year = 1933, type = "referendum")
+#' # 1936 Galicia Statute referendum (tabular)
+#' ref <- rep_data(year = 1936, type = "referendum")
 #'
-#' # 1933 referendum with geometry
-#' ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+#' # 1936 referendum with geometry
+#' ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
 #'
 #' # Filter referendum by region
-#' ref_pv <- rep_data(year = 1933, type = "referendum", region = "País Vasco")
-#'
-#' # 1936 Galicia Statute referendum
-#' ref_gal <- rep_data(year = 1936, type = "referendum")
+#' ref_gal <- rep_data(year = 1936, type = "referendum", region = "Galicia")
 #' }
 rep_data <- function(
     year     = NULL,
@@ -144,7 +133,6 @@ rep_data <- function(
     }
 
     data <- switch(as.character(year),
-      "1933" = spain2rep_ref_1933,
       "1936" = spain2rep_ref_1936,
       cli::cli_abort("No referendum data found for year {year}.")
     )

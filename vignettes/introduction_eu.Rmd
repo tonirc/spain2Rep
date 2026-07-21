@@ -60,12 +60,12 @@ meta$regions
 datuetarako, `level` argumentuaren bidez aukeratzeko:
 
 * `level = "municipality"` (lehenetsia) — udalerri bakoitzeko errenkada
-  bat, 1933 eta 1936 urteak.
+  bat, 1936 urtea.
 * `level = "district"` — barruti elektoral bakoitzeko errenkada bat, 1931,
-  1933 eta 1936 urteak (1931 barruti mailan bakarrik dago eskuragarri).
-  `detail = "candidates"` erabil daiteke, plataformaka bildutako boto-kuoten
-  ordez hautagai bakoitzeko errenkada bat lortzeko (kasu horretan
-  geometriarik gabe).
+  1933 eta 1936 urteak (1931 eta 1933 barruti mailan bakarrik daude
+  eskuragarri). `detail = "candidates"` erabil daiteke, plataformaka
+  bildutako boto-kuoten ordez hautagai bakoitzeko errenkada bat lortzeko
+  (kasu horretan geometriarik gabe).
 
 ### Datu-multzo osoa
 
@@ -94,9 +94,7 @@ Objektuak udalerri bakoitzeko errenkada bat du. Zutabe nagusien artean:
 
 ```{r year}
 data_1936 <- rep_data(year = 1936)
-data_1933 <- rep_data(year = 1933)
 nrow(data_1936)
-nrow(data_1933)
 ```
 
 1936ko datuekin, udalerri guztietako partaidetzaren banaketa aztertu
@@ -268,9 +266,9 @@ rep_plot(
 ## Barruti mailako datuak
 
 Udalerri mailako emaitzez gain, paketeak barruti (`circunscripción`)
-elektoral bakoitzaren boto-kuotak biltzen ditu. 1931ko datuak eskuragarri
-dauden maila bakarra da, izan ere, hautagai mailan digitalizatutako
-emaitzak 1933rako eta 1936rako baino ez daude udalerri mailan.
+elektoral bakoitzaren boto-kuotak biltzen ditu. 1931ko eta 1933ko datuak
+eskuragarri dauden maila bakarra da, izan ere, udalerri mailako emaitzak
+gaur egun 1936rako baino ez daude eskuragarri.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")
@@ -327,14 +325,13 @@ candidates_1936 |>
 ## Erreferendum datuak
 
 Hauteskunde-emaitzez gain, paketeak erreferendum-datuak ere biltzen ditu.
-Eskuragarri dagoen lehen erreferenduma **1933ko Euskal Herriko
-Estatutuarena** da, Araba, Gipuzkoa eta Bizkaiko 281 udalerri hartzen
-dituena.
+Eskuragarri dagoen erreferenduma **1936ko Galiziako Estatutuarena** da,
+A Coruña, Lugo, Ourense eta Pontevedrako 335 udalerri hartzen dituena.
 
 `type = "referendum"` erabiltzen da hura eskuratzeko:
 
 ```{r referendum-tabular}
-ref <- rep_data(year = 1933, type = "referendum")
+ref <- rep_data(year = 1936, type = "referendum")
 glimpse(ref)
 ```
 
@@ -343,40 +340,41 @@ Zutabe nagusiak hauteskunde-datuenetatik ezberdinak dira:
 | Zutabea | Deskribapena |
 |---|---|
 | `cod_muni` | Udalerriaren INE kodea |
-| `municipio` | Udalerriaren izena |
-| `province` | Probintzia (Araba, Gipuzkoa, Bizkaia) |
-| `region` | Erkidego autonomoa (`"País Vasco"`) |
-| `n_electores` | Erroldatutako hautesleak |
-| `favorable` | Aldeko botoak |
-| `adverso` | Aurkako botoak |
-| `blanco` | Boto zuriak |
-| `nulo` | Boto baliogabeak |
-| `pct_favorable` | Aldeko ehunekoa |
-| `pct_participacion` | Partaidetza-ehunekoa |
+| `municipality` | Udalerriaren izena |
+| `province` | Probintzia (A Coruña, Lugo, Ourense, Pontevedra) |
+| `region` | Erkidego autonomoa (`"Galicia"`) |
+| `perc_ayes` | Aldeko ehunekoa |
+| `perc_nay` | Aurkako ehunekoa |
+| `perc_blank` | Boto zurien ehunekoa |
+| `perc_turnout` | Partaidetza-ehunekoa |
 
 Emaitza estatutuaren aldeko babes zabala izan zen. Udalerrien arteko
 babesaren banaketa aztertu dezakegu:
 
 ```{r referendum-histogram, fig.height = 4}
-ggplot(ref, aes(x = pct_favorable)) +
-  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+ggplot(ref, aes(x = perc_ayes)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white", na.rm = TRUE) +
   labs(
     x     = "Aldeko boto-ehunekoa",
     y     = "Udalerri kopurua",
-    title = "Euskal Estatutuaren aldeko babesa udalerriz udalerri, 1933"
+    title = "Galiziako Estatutuaren aldeko babesa udalerriz udalerri, 1936"
   ) +
   theme_minimal()
 ```
 
-Erreferendum-datuek ere `geometry = TRUE` onartzen dute:
+Erreferendum-datuek ere `geometry = TRUE` onartzen dute. 335 udalerrietatik
+21ek ez dute geometriarik (1936 baino lehen auzo-udalerri batek irentsita,
+1936 ondoren sortuak, edo 1930eko shapefile-ko poligono batekin bat
+etortzerik ez dutenak direlako), beraz mapatik kanpo geratzen dira baina
+datu tabularretan mantentzen dira:
 
 ```{r referendum-map, fig.height = 5}
-ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
 
 rep_plot(
   ref_map,
-  variable         = "pct_favorable",
-  title            = "Euskal Estatutuaren aldeko babesa, 1933",
+  variable         = "perc_ayes",
+  title            = "Galiziako Estatutuaren aldeko babesa, 1936",
   district_borders = TRUE
 )
 ```

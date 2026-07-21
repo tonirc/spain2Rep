@@ -13,11 +13,8 @@ test_that("rep_data returns sf when geometry is TRUE", {
   expect_true("cod_muni" %in% names(out))
 })
 
-test_that("rep_data supports the 1933 municipality-level election year", {
-  out <- rep_data(year = 1933)
-
-  expect_true(nrow(out) > 0)
-  expect_true(all(out$year == 1933))
+test_that("rep_data errors on the not-yet-released 1933 municipality-level election year", {
+  expect_error(rep_data(year = 1933), "not available")
 })
 
 test_that("rep_data district filter works", {
@@ -88,10 +85,14 @@ test_that("rep_data errors on candidate detail at municipality level", {
 })
 
 test_that("rep_data referendum type is unaffected by level/detail", {
-  ref <- rep_data(year = 1933, type = "referendum")
+  ref <- rep_data(year = 1936, type = "referendum")
 
   expect_true(nrow(ref) > 0)
   expect_true(all(c("cod_muni", "region") %in% names(ref)))
+})
+
+test_that("rep_data errors on the not-yet-released 1933 referendum year", {
+  expect_error(rep_data(year = 1933, type = "referendum"), "not available")
 })
 
 test_that("rep_data supports the 1936 Galicia referendum", {

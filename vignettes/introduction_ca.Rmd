@@ -58,13 +58,12 @@ meta$regions
 `rep_data()` cobreix dos nivells geogràfics per a les dades electorals,
 seleccionables amb l'argument `level`:
 
-* `level = "municipality"` (per defecte) — una fila per municipi, anys 1933
-  i 1936.
+* `level = "municipality"` (per defecte) — una fila per municipi, any 1936.
 * `level = "district"` — una fila per districte electoral, anys 1931, 1933 i
-  1936 (1931 només està disponible a nivell de districte). Es pot indicar
-  `detail = "candidates"` per obtenir una fila per candidat individual en
-  lloc de quotes de vot agrupades per plataforma (sense suport de geometria
-  en aquest cas).
+  1936 (1931 i 1933 només estan disponibles a nivell de districte). Es pot
+  indicar `detail = "candidates"` per obtenir una fila per candidat
+  individual en lloc de quotes de vot agrupades per plataforma (sense
+  suport de geometria en aquest cas).
 
 ### Conjunt de dades complet
 
@@ -93,9 +92,7 @@ L'objecte té una fila per municipi. Les columnes principals inclouen:
 
 ```{r year}
 data_1936 <- rep_data(year = 1936)
-data_1933 <- rep_data(year = 1933)
 nrow(data_1936)
-nrow(data_1933)
 ```
 
 Amb les dades de 1936 podem observar la distribució de la participació en
@@ -270,8 +267,8 @@ rep_plot(
 
 A més dels resultats a nivell municipal, el paquet inclou les quotes de vot
 de cada **districte** electoral (`circumscripció`). És l'únic nivell en què
-estan disponibles les dades de 1931, ja que els resultats digitalitzats a
-nivell de candidatura només existeixen per a 1933 i 1936 a nivell municipal.
+estan disponibles les dades de 1931 i 1933, ja que els resultats a nivell
+municipal només estan disponibles actualment per al 1936.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")
@@ -328,13 +325,13 @@ candidates_1936 |>
 ## Dades de referèndums
 
 A més dels resultats electorals, el paquet inclou dades de referèndums. El
-primer referèndum disponible és el de l'**Estatut d'Autonomia del País Basc
-de 1933**, que cobreix 281 municipis d'Àlaba, Guipúscoa i Biscaia.
+referèndum disponible és el de l'**Estatut d'Autonomia de Galícia de 1936**,
+que cobreix 335 municipis d'A Coruña, Lugo, Ourense i Pontevedra.
 
 Es fa servir `type = "referendum"` per accedir-hi:
 
 ```{r referendum-tabular}
-ref <- rep_data(year = 1933, type = "referendum")
+ref <- rep_data(year = 1936, type = "referendum")
 glimpse(ref)
 ```
 
@@ -343,40 +340,41 @@ Les columnes principals difereixen de les dades electorals:
 | Columna | Descripció |
 |---|---|
 | `cod_muni` | Codi INE del municipi |
-| `municipio` | Nom del municipi |
-| `province` | Província (Álava, Gipuzkoa, Bizkaia) |
-| `region` | Comunitat autònoma (`"País Vasco"`) |
-| `n_electores` | Electors censats |
-| `favorable` | Vots a favor |
-| `adverso` | Vots en contra |
-| `blanco` | Vots en blanc |
-| `nulo` | Vots nuls |
-| `pct_favorable` | Percentatge a favor |
-| `pct_participacion` | Percentatge de participació |
+| `municipality` | Nom del municipi |
+| `province` | Província (A Coruña, Lugo, Ourense, Pontevedra) |
+| `region` | Comunitat autònoma (`"Galicia"`) |
+| `perc_ayes` | Percentatge a favor |
+| `perc_nay` | Percentatge en contra |
+| `perc_blank` | Percentatge de vots en blanc |
+| `perc_turnout` | Percentatge de participació |
 
 El resultat va ser un suport aclaparador a l'estatut. Podem observar la
 distribució del suport entre els municipis:
 
 ```{r referendum-histogram, fig.height = 4}
-ggplot(ref, aes(x = pct_favorable)) +
-  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+ggplot(ref, aes(x = perc_ayes)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white", na.rm = TRUE) +
   labs(
     x     = "% de vots a favor",
     y     = "Nombre de municipis",
-    title = "Suport a l'Estatut Basc per municipi, 1933"
+    title = "Suport a l'Estatut de Galícia per municipi, 1936"
   ) +
   theme_minimal()
 ```
 
-Les dades de referèndums també admeten `geometry = TRUE`:
+Les dades de referèndums també admeten `geometry = TRUE`. 21 dels 335
+municipis no tenen geometria associada (annexionats per un municipi veí
+abans de 1936, creats després de 1936, o no resolubles a un polígon del
+shapefile de 1930), de manera que queden exclosos del mapa però es mantenen
+a les dades tabulars:
 
 ```{r referendum-map, fig.height = 5}
-ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
 
 rep_plot(
   ref_map,
-  variable         = "pct_favorable",
-  title            = "Suport a l'Estatut Basc, 1933",
+  variable         = "perc_ayes",
+  title            = "Suport a l'Estatut de Galícia, 1936",
   district_borders = TRUE
 )
 ```

@@ -58,13 +58,12 @@ meta$regions
 `rep_data()` cubre dos niveles geográficos para los datos electorales,
 seleccionables mediante el argumento `level`:
 
-* `level = "municipality"` (por defecto) — una fila por municipio, años 1933
-  y 1936.
+* `level = "municipality"` (por defecto) — una fila por municipio, año 1936.
 * `level = "district"` — una fila por distrito electoral, años 1931, 1933 y
-  1936 (1931 solo está disponible a nivel de distrito). Se puede indicar
-  `detail = "candidates"` para obtener una fila por candidato individual en
-  lugar de cuotas de voto agrupadas por plataforma (sin soporte de geometría
-  en ese caso).
+  1936 (1931 y 1933 solo están disponibles a nivel de distrito). Se puede
+  indicar `detail = "candidates"` para obtener una fila por candidato
+  individual en lugar de cuotas de voto agrupadas por plataforma (sin
+  soporte de geometría en ese caso).
 
 ### Conjunto de datos completo
 
@@ -93,9 +92,7 @@ El objeto tiene una fila por municipio. Las columnas principales incluyen:
 
 ```{r year}
 data_1936 <- rep_data(year = 1936)
-data_1933 <- rep_data(year = 1933)
 nrow(data_1936)
-nrow(data_1933)
 ```
 
 Con los datos de 1936 podemos observar la distribución de la participación
@@ -269,9 +266,8 @@ rep_plot(
 
 Además de los resultados a nivel municipal, el paquete incluye las cuotas de
 voto de cada **distrito** electoral (`circunscripción`). Es el único nivel
-en el que están disponibles los datos de 1931, ya que los resultados
-digitalizados a nivel de candidatura solo existen para 1933 y 1936 a nivel
-municipal.
+en el que están disponibles los datos de 1931 y 1933, ya que los resultados
+a nivel municipal solo están disponibles actualmente para 1936.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")
@@ -328,14 +324,14 @@ candidates_1936 |>
 ## Datos de referéndums
 
 Además de los resultados electorales, el paquete incluye datos de
-referéndums. El primer referéndum disponible es el del **Estatuto de
-Autonomía del País Vasco de 1933**, que cubre 281 municipios de Álava,
-Gipuzkoa y Bizkaia.
+referéndums. El referéndum disponible es el del **Estatuto de Autonomía de
+Galicia de 1936**, que cubre 335 municipios de A Coruña, Lugo, Ourense y
+Pontevedra.
 
 Se utiliza `type = "referendum"` para acceder a él:
 
 ```{r referendum-tabular}
-ref <- rep_data(year = 1933, type = "referendum")
+ref <- rep_data(year = 1936, type = "referendum")
 glimpse(ref)
 ```
 
@@ -344,40 +340,41 @@ Las columnas principales difieren de los datos electorales:
 | Columna | Descripción |
 |---|---|
 | `cod_muni` | Código INE del municipio |
-| `municipio` | Nombre del municipio |
-| `province` | Provincia (Álava, Gipuzkoa, Bizkaia) |
-| `region` | Comunidad autónoma (`"País Vasco"`) |
-| `n_electores` | Electores censados |
-| `favorable` | Votos a favor |
-| `adverso` | Votos en contra |
-| `blanco` | Votos en blanco |
-| `nulo` | Votos nulos |
-| `pct_favorable` | Porcentaje a favor |
-| `pct_participacion` | Porcentaje de participación |
+| `municipality` | Nombre del municipio |
+| `province` | Provincia (A Coruña, Lugo, Ourense, Pontevedra) |
+| `region` | Comunidad autónoma (`"Galicia"`) |
+| `perc_ayes` | Porcentaje a favor |
+| `perc_nay` | Porcentaje en contra |
+| `perc_blank` | Porcentaje de votos en blanco |
+| `perc_turnout` | Porcentaje de participación |
 
 El resultado fue un respaldo abrumador al estatuto. Podemos observar la
 distribución del apoyo entre los municipios:
 
 ```{r referendum-histogram, fig.height = 4}
-ggplot(ref, aes(x = pct_favorable)) +
-  geom_histogram(bins = 30, fill = "#27ae60", colour = "white") +
+ggplot(ref, aes(x = perc_ayes)) +
+  geom_histogram(bins = 30, fill = "#27ae60", colour = "white", na.rm = TRUE) +
   labs(
     x     = "% de votos a favor",
     y     = "Número de municipios",
-    title = "Apoyo al Estatuto Vasco por municipio, 1933"
+    title = "Apoyo al Estatuto de Galicia por municipio, 1936"
   ) +
   theme_minimal()
 ```
 
-Los datos de referéndums también admiten `geometry = TRUE`:
+Los datos de referéndums también admiten `geometry = TRUE`. 21 de los 335
+municipios no tienen geometría incluida (anexionados por un municipio
+vecino antes de 1936, creados después de 1936, o no resolubles de otro modo
+a un polígono del shapefile de 1930), por lo que se excluyen del mapa pero
+se mantienen en los datos tabulares:
 
 ```{r referendum-map, fig.height = 5}
-ref_map <- rep_data(year = 1933, type = "referendum", geometry = TRUE)
+ref_map <- rep_data(year = 1936, type = "referendum", geometry = TRUE)
 
 rep_plot(
   ref_map,
-  variable         = "pct_favorable",
-  title            = "Apoyo al Estatuto Vasco, 1933",
+  variable         = "perc_ayes",
+  title            = "Apoyo al Estatuto de Galicia, 1936",
   district_borders = TRUE
 )
 ```
