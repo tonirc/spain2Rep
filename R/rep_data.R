@@ -7,8 +7,8 @@
 #' **Election data** (`type = "election"`, default) is available at two
 #' geographic levels, controlled by `level`:
 #' \describe{
-#'   \item{`"municipality"`}{One row per municipality (year 1936), with
-#'     vote shares grouped by ideological platform (`platform_summ`). Key
+#'   \item{`"municipality"`}{One row per municipality (years 1933, 1936),
+#'     with vote shares grouped by ideological platform (`platform_summ`). Key
 #'     columns: `cod_muni` (INE municipality code), `district` (electoral
 #'     circumscription, e.g. `"Barcelona_capital"`), `region` (autonomous
 #'     community), `turnout_real` (0-100), and, for each platform,
@@ -38,8 +38,8 @@
 #' Use [rep_metadata()] to see all available years, districts, and regions.
 #'
 #' @param year Integer. Year of the event. Election years depend on `level`:
-#'   `1936` for `level = "municipality"`; `1931`, `1933`, or `1936` for
-#'   `level = "district"`. Referendum years: `1936` (Galicia). Defaults to
+#'   `1933` or `1936` for `level = "municipality"`; `1931`, `1933`, or `1936`
+#'   for `level = "district"`. Referendum years: `1936` (Galicia). Defaults to
 #'   the most recent available year for the requested `type`/`level`.
 #' @param district Character. Electoral district name. Must match a value in
 #'   the `district` column (not applicable to referendum data). Case-sensitive.
@@ -71,6 +71,7 @@
 #'
 #' # Filter by year
 #' data_1936 <- rep_data(year = 1936)
+#' data_1933 <- rep_data(year = 1933)
 #'
 #' # Filter by district
 #' barcelona <- rep_data(district = "Barcelona_capital")

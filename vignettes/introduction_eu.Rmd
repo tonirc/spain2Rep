@@ -60,9 +60,9 @@ meta$regions
 datuetarako, `level` argumentuaren bidez aukeratzeko:
 
 * `level = "municipality"` (lehenetsia) — udalerri bakoitzeko errenkada
-  bat, 1936 urtea.
+  bat, 1933 eta 1936 urteak.
 * `level = "district"` — barruti elektoral bakoitzeko errenkada bat, 1931,
-  1933 eta 1936 urteak (1931 eta 1933 barruti mailan bakarrik daude
+  1933 eta 1936 urteak (1931 barruti mailan bakarrik dago
   eskuragarri). `detail = "candidates"` erabil daiteke, plataformaka
   bildutako boto-kuoten ordez hautagai bakoitzeko errenkada bat lortzeko
   (kasu horretan geometriarik gabe).
@@ -266,9 +266,9 @@ rep_plot(
 ## Barruti mailako datuak
 
 Udalerri mailako emaitzez gain, paketeak barruti (`circunscripción`)
-elektoral bakoitzaren boto-kuotak biltzen ditu. 1931ko eta 1933ko datuak
-eskuragarri dauden maila bakarra da, izan ere, udalerri mailako emaitzak
-gaur egun 1936rako baino ez daude eskuragarri.
+elektoral bakoitzaren boto-kuotak biltzen ditu. 1931ko datuak eskuragarri
+dauden maila bakarra da, izan ere, udalerri mailako emaitzak gaur egun
+1933rako eta 1936rako baino ez daude eskuragarri.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")

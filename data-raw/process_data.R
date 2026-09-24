@@ -5,20 +5,17 @@
 #
 # Source files (not distributed with the package; from the Electoral Atlas
 # "Final Datasets" export):
-#   Municipality-level shares : dataset_muni_vote_shares.csv   (1936 bundled;
-#                                1933 rows are dropped, see step 2 below)
-#   District-level shares     : dataset_district_vote_shares.csv (1931, 1933, 1936)
+#   Municipality-level shares : dataset_muni_vote_shares_long.csv (1933, 1936)
+#   District-level shares     : dataset_district_vote_shares_long.csv (1931, 1933, 1936)
 #   District-level candidates : dataset_district_raw_long.csv    (1931, 1933, 1936)
 #   Referendum (Basque Statute): estatuto_*_mun_1933_c.csv (Alava/Gipuzkoa/Bizkaia)
 #                                -- read but NOT bundled; see step 6 below
 #   Municipal map   : map_muni_es_1930.shp
 #   District maps   : map_cst_31_clean.shp (1931), map_cst_33-36_clean.shp (1933, 1936)
 #
-# Municipality-level 1933 election results and the 1933 Basque Country
-# Statute referendum are excluded from the bundled data: that source data is
-# not yet ready for public release. District-level 1933 election data is
-# unaffected and remains bundled. Remove the exclusions below once the
-# municipality-level 1933 data and the 1933 referendum are ready.
+# The 1933 Basque Country Statute referendum is excluded from the bundled
+# data: that source data is not yet ready for public release. Remove the
+# exclusion below once it is ready.
 #
 # Precinct-level files (dataset_precinct_long/wide.csv) and the raw
 # dataset_master_long.csv are intentionally NOT bundled: they are 100-260MB,
@@ -60,7 +57,7 @@ if (any(!st_is_valid(muni_shp))) {
 # ── 2. Municipality-level vote shares (1933, 1936) ────────────────────────────
 message("Reading municipality-level vote shares...")
 muni_raw <- read_delim(
-  file.path(DATA_DIR, "dataset_muni_vote_shares.csv"),
+  file.path(DATA_DIR, "dataset_muni_vote_shares_long.csv"),
   delim  = ";",
   locale = eu_locale,
   show_col_types = FALSE
@@ -107,11 +104,7 @@ muni_df <- muni_scalar |>
 
 message("Joining municipality data with geometry...")
 spain2rep_muni <- muni_shp |>
-  inner_join(muni_df, by = "cod_muni") |>
-  # Municipality-level 1933 election data is not yet ready for public
-  # release; only 1936 is bundled at this level (district-level 1933 is
-  # unaffected, see step 4 below).
-  filter(year != 1933)
+  inner_join(muni_df, by = "cod_muni")
 
 if (any(!st_is_valid(spain2rep_muni))) {
   spain2rep_muni <- st_make_valid(spain2rep_muni)
@@ -174,7 +167,7 @@ to_shapefile_district_name <- function(x) {
 # ── 4. District-level vote shares (1931, 1933, 1936) ──────────────────────────
 message("Reading district-level vote shares...")
 district_raw <- read_delim(
-  file.path(DATA_DIR, "dataset_district_vote_shares.csv"),
+  file.path(DATA_DIR, "dataset_district_vote_shares_long.csv"),
   delim  = ";",
   locale = eu_locale,
   show_col_types = FALSE
@@ -184,7 +177,7 @@ district_scalar <- district_raw |>
   distinct(year, circuns, .keep_all = TRUE) |>
   select(
     ccaa, cod_ccaa, prov, cod_prov, year, date, election_round, circuns,
-    total_seats, majority_seats, elect, votant, turnout, total_votes, data_source
+    total_seats, majority_seats, elect, votant, turnout_real, total_votes, data_source
   )
 
 district_platform_wide <- district_raw |>

@@ -57,9 +57,10 @@ meta$regions
 `rep_data()` covers two geographic levels for election data, set with the
 `level` argument:
 
-* `level = "municipality"` (default) — one row per municipality, year 1936.
+* `level = "municipality"` (default) — one row per municipality, years 1933
+  and 1936.
 * `level = "district"` — one row per electoral district, years 1931, 1933,
-  and 1936 (1931 and 1933 are only available at the district level). Pass
+  and 1936 (1931 is only available at the district level). Pass
   `detail = "candidates"` to get one row per individual candidate instead of
   platform-grouped shares (no geometry support in that case).
 
@@ -260,8 +261,8 @@ rep_plot(
 
 Alongside municipality-level results, the package bundles vote shares for
 each electoral **district** (`circunscripción`). This is the only level at
-which 1931 and 1933 data are available, since municipality-level results are
-currently bundled for 1936 only.
+which 1931 data is available, since municipality-level results are currently
+bundled for 1933 and 1936 only.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")

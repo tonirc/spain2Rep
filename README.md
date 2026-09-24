@@ -21,8 +21,8 @@ https://www.tonirodon.cat/second-republic-atlas/en/
 ### Electoral Atlas of the Spanish Second Republic
 
 **Elections, municipality level** (`rep_data(level = "municipality")`, vote shares grouped by ideological platform):
-- 1936 ✓ available
-- 1933 not yet released
+- 1933, 1936 ✓ available
+- 1931 not yet released
 
 **Elections, district level** (`rep_data(level = "district")`, vote shares grouped by platform, plus optional `detail = "candidates"` for individual candidates):
 - 1931, 1933, 1936 ✓ available

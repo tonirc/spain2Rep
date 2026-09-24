@@ -17,8 +17,8 @@ rep_data(
 }
 \arguments{
 \item{year}{Integer. Year of the event. Election years depend on \code{level}:
-\code{1936} for \code{level = "municipality"}; \code{1931}, \code{1933}, or \code{1936} for
-\code{level = "district"}. Referendum years: \code{1936} (Galicia). Defaults to
+\code{1933} or \code{1936} for \code{level = "municipality"}; \code{1931}, \code{1933}, or \code{1936}
+for \code{level = "district"}. Referendum years: \code{1936} (Galicia). Defaults to
 the most recent available year for the requested \code{type}/\code{level}.}
 
 \item{district}{Character. Electoral district name. Must match a value in
@@ -54,8 +54,8 @@ package; no internet connection is required.
 \strong{Election data} (\code{type = "election"}, default) is available at two
 geographic levels, controlled by \code{level}:
 \describe{
-\item{\code{"municipality"}}{One row per municipality (year 1936), with
-vote shares grouped by ideological platform (\code{platform_summ}). Key
+\item{\code{"municipality"}}{One row per municipality (years 1933, 1936),
+with vote shares grouped by ideological platform (\code{platform_summ}). Key
 columns: \code{cod_muni} (INE municipality code), \code{district} (electoral
 circumscription, e.g. \code{"Barcelona_capital"}), \code{region} (autonomous
 community), \code{turnout_real} (0-100), and, for each platform,
@@ -91,6 +91,7 @@ data <- rep_data()
 
 # Filter by year
 data_1936 <- rep_data(year = 1936)
+data_1933 <- rep_data(year = 1933)
 
 # Filter by district
 barcelona <- rep_data(district = "Barcelona_capital")

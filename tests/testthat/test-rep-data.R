@@ -13,8 +13,12 @@ test_that("rep_data returns sf when geometry is TRUE", {
   expect_true("cod_muni" %in% names(out))
 })
 
-test_that("rep_data errors on the not-yet-released 1933 municipality-level election year", {
-  expect_error(rep_data(year = 1933), "not available")
+test_that("rep_data supports municipality-level data for 1933", {
+  out <- rep_data(year = 1933)
+
+  expect_s3_class(out, "tbl_df")
+  expect_true(nrow(out) > 0)
+  expect_true(all(c("cod_muni", "district", "region") %in% names(out)))
 })
 
 test_that("rep_data district filter works", {

@@ -58,9 +58,10 @@ meta$regions
 `rep_data()` cobre dous niveis xeográficos para os datos electorais,
 seleccionables mediante o argumento `level`:
 
-* `level = "municipality"` (por defecto) — unha fila por concello, ano 1936.
+* `level = "municipality"` (por defecto) — unha fila por concello, anos 1933
+  e 1936.
 * `level = "district"` — unha fila por distrito electoral, anos 1931, 1933 e
-  1936 (1931 e 1933 só están dispoñibles a nivel de distrito). Pódese
+  1936 (1931 só está dispoñible a nivel de distrito). Pódese
   indicar `detail = "candidates"` para obter unha fila por candidato
   individual en lugar de cotas de voto agrupadas por plataforma (sen
   soporte de xeometría nese caso).
@@ -266,8 +267,8 @@ rep_plot(
 
 Ademais dos resultados a nivel municipal, o paquete inclúe as cotas de voto
 de cada **distrito** electoral (`circunscripción`). É o único nivel no que
-están dispoñibles os datos de 1931 e 1933, xa que os resultados a nivel
-municipal só están dispoñibles actualmente para 1936.
+están dispoñibles os datos de 1931, xa que os resultados a nivel
+municipal só están dispoñibles actualmente para 1933 e 1936.
 
 ```{r district-level}
 dist_1931 <- rep_data(year = 1931, level = "district")

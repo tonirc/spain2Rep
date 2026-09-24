@@ -43,14 +43,11 @@ Election data is available at two geographic levels (`rep_data(level = ...)`),
 since the underlying candidate-level source data does not cover every year at
 every level:
 
-* `level = "municipality"` (default): 1936 — vote shares grouped by
-  ideological platform, one row per municipality. 1933 municipality-level
-  election data is intentionally **not** bundled: that source data is not
-  yet ready for public release (see `data-raw/process_data.R`, step 2).
+* `level = "municipality"` (default): 1933, 1936 — vote shares grouped by
+  ideological platform, one row per municipality.
 * `level = "district"`: 1931, 1933, 1936 — vote shares grouped by platform
   (`detail = "shares"`, default), or one row per candidate
-  (`detail = "candidates"`, no geometry support). District-level 1933 data
-  is unaffected by the municipality-level exclusion above.
+  (`detail = "candidates"`, no geometry support).
 
 Referendum data (`type = "referendum"`), municipality level only:
 
@@ -59,11 +56,11 @@ Referendum data (`type = "referendum"`), municipality level only:
   (annexed, created post-1936, or otherwise unresolvable to the 1930
   municipal shapefile) are returned in tabular form but have no bundled
   geometry.
-* 1933 Basque Country Statute referendum is intentionally **not** bundled
-  for the same reason as 1933 municipality-level election data: not yet
-  ready for public release. The source data is still read and processed in
-  `data-raw/process_data.R` (step 6) but excluded from `usethis::use_data()`
-  (step 8), so it can be re-enabled by adding it back to that call.
+* 1933 Basque Country Statute referendum is intentionally **not** bundled:
+  that source data is not yet ready for public release. The source data is
+  still read and processed in `data-raw/process_data.R` (step 6) but
+  excluded from `usethis::use_data()` (step 8), so it can be re-enabled by
+  adding it back to that call.
 
 Precinct-level raw results exist in the source Electoral Atlas but are **not**
 bundled with the package: the raw CSVs are 100-260MB (far beyond what an R
